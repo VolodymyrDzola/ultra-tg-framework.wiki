@@ -120,7 +120,7 @@ clasp open
 * **Execute as:** `Me` (your email).
 * **Who has access:** `Anyone` *(This is strictly required so Telegram can send requests to it!)*
 5. Click **Deploy**.
-6. **Copy the `Web App URL`** (It ends with `/exec`).
+6. Copy the **`Web App URL`** (It ends with `/exec`).
 
 ---
 
