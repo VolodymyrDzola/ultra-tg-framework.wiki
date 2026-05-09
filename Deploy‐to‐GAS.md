@@ -140,7 +140,7 @@ Finally, you need to tell Telegram to send all messages to your new Google Apps 
 Open your browser and paste the following URL, replacing the placeholders with your actual Bot Token and the Web App URL you just copied:
 
 ```text
-[https://api.telegram.org/bot](https://api.telegram.org/bot)<YOUR_TELEGRAM_TOKEN>/setWebhook?url=<YOUR_WEB_APP_URL>
+https://api.telegram.org/bot<YOUR_TELEGRAM_TOKEN>/setWebhook?url=<YOUR_WEB_APP_URL>
 
 ```
 
@@ -156,4 +156,3 @@ Open Telegram, send `/start` to your bot, and watch it reply from Google's serve
 * **Hybrid Storage:** Always use `GasHybridStorage`. Relying solely on `CacheService` will result in randomly dropped sessions, breaking your `WizardScene` flows.
 
 ```
-***
