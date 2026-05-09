@@ -16,7 +16,6 @@ Before you start, make sure you have the following installed:
 3. [clasp](https://github.com/google/clasp) installed globally on your machine:
 ```bash
    npm install -g @google/clasp
-
 ```
 
 ---
@@ -57,7 +56,6 @@ global.doPost = (e: any) => {
   // GAS requires returning an HTTP 200 OK response
   return ContentService.createTextOutput('OK').setMimeType(ContentService.MimeType.TEXT);
 };
-
 ```
 
 ---
@@ -68,7 +66,6 @@ global.doPost = (e: any) => {
 2. **Login to Clasp:**
 ```bash
 clasp login
-
 ```
 
 
@@ -77,7 +74,6 @@ clasp login
 Run this in your project root:
 ```bash
 clasp create --type standalone --title "My-UTF-Bot"
-
 ```
 
 
@@ -93,7 +89,6 @@ GAS cannot run raw TypeScript or read node_modules directly. We must bundle ever
 *(Assuming you have a build script in your package.json)*
 ```bash
 npm run build
-
 ```
 
 
@@ -101,7 +96,6 @@ npm run build
 2. **Push the bundled code to Google:**
 ```bash
 clasp push
-
 ```
 
 
@@ -116,7 +110,6 @@ Now that your code is on Google's servers, you need to expose it as a Web App to
 1. Open your project in the browser:
 ```bash
 clasp open
-
 ```
 
 
@@ -141,7 +134,6 @@ Open your browser and paste the following URL, replacing the placeholders with y
 
 ```text
 https://api.telegram.org/bot<YOUR_TELEGRAM_TOKEN>/setWebhook?url=<YOUR_WEB_APP_URL>
-
 ```
 
 **Success!** You should see a JSON response saying `"Webhook was set"`.
@@ -154,5 +146,4 @@ Open Telegram, send `/start` to your bot, and watch it reply from Google's serve
 * **Updating your bot:** Every time you change your code, you must run `npm run build` and `clasp push`. To see the changes live, you must go to **Manage Deployments** in the GAS editor, edit your Web App, and select **New Version**.
 * **Quotas:** Google restricts `UrlFetchApp` calls to 20,000 per day. For most starter/medium bots, this is more than enough!
 * **Hybrid Storage:** Always use `GasHybridStorage`. Relying solely on `CacheService` will result in randomly dropped sessions, breaking your `WizardScene` flows.
-
 ```
