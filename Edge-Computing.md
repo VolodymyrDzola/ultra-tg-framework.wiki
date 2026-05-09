@@ -126,4 +126,3 @@ npx wrangler deploy
 ```
 5. Set your Webhook to the provided `*.workers.dev` URL:
 `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://your-bot.your-username.workers.dev`
-```
