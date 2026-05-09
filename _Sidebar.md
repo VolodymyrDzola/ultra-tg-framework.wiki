@@ -1,7 +1,7 @@
 ### 🚀 Getting Started
 * [Home](Home)
 * [Architecture](Architecture)
-* [Deploy to GAS](Deploy-to-GAS)
+* [Deploy to GAS](Deploy‐to‐GAS)
 
 ### 🧠 Framework Deep Dive
 * [Core & Context](Core-and-Context)
