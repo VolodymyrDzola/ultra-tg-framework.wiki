@@ -119,10 +119,8 @@ clasp open
 * **Description:** Initial deployment (or anything you like).
 * **Execute as:** `Me` (your email).
 * **Who has access:** `Anyone` *(This is strictly required so Telegram can send requests to it!)*
-
-
 5. Click **Deploy**.
-6. **Copy the `Web App URL**` (It ends with `/exec`).
+6. **Copy the `Web App URL`** (It ends with `/exec`).
 
 ---
 
@@ -146,4 +144,3 @@ Open Telegram, send `/start` to your bot, and watch it reply from Google's serve
 * **Updating your bot:** Every time you change your code, you must run `npm run build` and `clasp push`. To see the changes live, you must go to **Manage Deployments** in the GAS editor, edit your Web App, and select **New Version**.
 * **Quotas:** Google restricts `UrlFetchApp` calls to 20,000 per day. For most starter/medium bots, this is more than enough!
 * **Hybrid Storage:** Always use `GasHybridStorage`. Relying solely on `CacheService` will result in randomly dropped sessions, breaking your `WizardScene` flows.
-```
