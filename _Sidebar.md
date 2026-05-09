@@ -10,8 +10,7 @@
 
 ### 🧰 UI & Tools
 * [Inline Menus](Inline-Menus)
-* [Wizard Scenes](Scenes) *(Можна додати пізніше)*
+* [Wizard Scenes](Scenes)
 
 ### 🔗 Resources
-* [NPM Package](https://www.npmjs.com/...) *(додайте посилання, якщо є)*
 * [TypeDoc API Reference](https://volodymyrdzola.github.io/tg-framework/)
