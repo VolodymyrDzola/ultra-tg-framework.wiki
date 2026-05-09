@@ -14,7 +14,7 @@ Before you start, make sure you have the following installed:
 1. **Node.js** (v16 or higher).
 2. A Google Account.
 3. [clasp](https://github.com/google/clasp) installed globally on your machine:
-   ```bash
+```bash
    npm install -g @google/clasp
 
 ```
