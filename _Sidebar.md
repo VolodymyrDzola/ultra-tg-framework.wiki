@@ -13,4 +13,4 @@
 * [Wizard Scenes](Scenes)
 
 ### 🔗 Resources
-* [TypeDoc API Reference](https://volodymyrdzola.github.io/tg-framework/)
+* [TypeDoc API Reference](https://volodymyrdzola.github.io/ultra-tg-framework/)
