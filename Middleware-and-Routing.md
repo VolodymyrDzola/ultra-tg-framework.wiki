@@ -254,3 +254,241 @@ bot.use(async (ctx, next) => {
 ```
 
 *For a deeper dive into error handling strategies, see the [[Error Handling|Error-Handling]] guide.*
+
+# 🔀 Composer & Update Routing
+
+The `Composer` class is the routing engine of the Ultra Telegram Framework (UTF). It implements the **Middleware** pattern and provides powerful filtering methods to direct incoming Telegram updates to the correct handlers.
+
+The `TelegramBot` class extends `Composer`, which means all routing methods are available directly on your `bot` instance.
+
+---
+
+## 🧩 Core Concept
+
+A `Composer` is essentially a container for an ordered list of middleware functions. When an update arrives, the Composer iterates through its handlers. Each handler can:
+- **Handle** the update (send a reply, edit a message, etc.).
+- **Pass** the update to the next handler by calling `next()`.
+- **Block** the update by not calling `next()` (useful for authorization guards).
+
+---
+
+## 📋 Routing Methods
+
+### `.use(...handlers)` — Universal Handler
+
+Catches **every** update, regardless of type. This is the foundation for middleware, session loading, logging, and global error handling.
+
+```typescript
+bot.use(async (ctx, next) => {
+  console.log(`Update received: ${ctx.update.update_id}`);
+  await next(); // Pass to the next handler
+});
+```
+
+You can also mount entire `Composer` modules:
+
+```typescript
+import { adminRouter } from './admin';
+bot.use(adminRouter); // All handlers inside adminRouter become part of the bot
+```
+
+---
+
+### `.command(name, ...handlers)` — Command Handler
+
+Reacts to messages starting with `/`. Automatically strips `@bot_username` in group chats (e.g., `/start@MyBot` → matches `'start'`).
+
+```typescript
+// Single command
+bot.command('start', async (ctx) => {
+  await ctx.reply(`Welcome! Your deep link payload: "${ctx.payload}"`);
+});
+
+// Multiple commands → same handler
+bot.command(['help', 'info', 'about'], async (ctx) => {
+  await ctx.reply('Here is some information about this bot...');
+});
+```
+
+> [!TIP]
+> Use `ctx.payload` to access everything after the command name. For `/start ref_123`, `ctx.payload` returns `"ref_123"`.
+
+---
+
+### `.action(pattern, ...handlers)` — Callback Query Handler
+
+Reacts to inline keyboard button presses by matching `callback_data`. Accepts exact strings or `RegExp` patterns.
+
+```typescript
+// Exact match
+bot.action('accept_terms', async (ctx) => {
+  await ctx.answerCbQuery('Terms accepted! ✅');
+  await ctx.editMessage('Thank you for accepting the terms.');
+});
+
+// RegExp match — extract dynamic data
+bot.action(/^product_(\d+)$/, async (ctx) => {
+  const match = ctx.callbackQuery?.data?.match(/^product_(\d+)$/);
+  const productId = match?.[1];
+  await ctx.answerCbQuery(`Selected product #${productId}`);
+});
+
+// Match any callback that starts with "page_"
+bot.action(/^page_/, async (ctx) => {
+  const page = ctx.callbackQuery?.data;
+  await ctx.answerCbQuery(`Navigating to ${page}`);
+});
+```
+
+---
+
+### `.on(filter, ...handlers)` — Type-Safe Update Filter
+
+The most powerful routing method. Filters updates by their type, message content, or entity presence. UTF provides strict TypeScript autocompletion and **automatic context narrowing**.
+
+```typescript
+// Text messages — ctx.message is guaranteed to have .text
+bot.on('text', async (ctx) => {
+  await ctx.reply(`You said: ${ctx.text}`);
+});
+
+// Photos — ctx.message is guaranteed to have .photo
+bot.on('photo', async (ctx) => {
+  await ctx.reply('Nice photo!');
+});
+
+// Callback queries — ctx.callbackQuery is guaranteed to exist
+bot.on('callback_query', async (ctx) => {
+  await ctx.answerCbQuery('Received!');
+});
+
+// Multiple filters at once
+bot.on(['photo', 'video', 'document'], async (ctx) => {
+  await ctx.reply('Thanks for the file!');
+});
+```
+
+#### Available Filters
+
+| Category | Filters |
+| :--- | :--- |
+| **Update Types** | `message`, `edited_message`, `channel_post`, `edited_channel_post`, `callback_query`, `business_connection`, `business_message`, `edited_business_message`, `deleted_business_messages`, `message_reaction`, `message_reaction_count`, `chat_boost`, `removed_chat_boost`, `guest_message` |
+| **Message Fields** | `text`, `photo`, `document`, `audio`, `video`, `voice`, `animation`, `sticker`, `contact`, `location`, `live_photo` |
+| **Entity Types** | `command`, `bot_command`, `hashtag`, `url`, `mention`, `email`, `phone_number` |
+
+#### Type Narrowing
+
+When you use `.on('photo', ...)`, UTF's `NarrowedContext` type guarantees that `ctx.message.photo` is a `PhotoSize[]` — no more manual `if` checks or type assertions:
+
+```typescript
+// ❌ Without Composer — manual and unsafe
+bot.use(async (ctx) => {
+  if (ctx.update.message && 'photo' in ctx.update.message) {
+    const photo = ctx.update.message.photo; // No type safety
+  }
+});
+
+// ✅ With Composer — automatic narrowing
+bot.on('photo', async (ctx) => {
+  // TypeScript KNOWS ctx.message.photo exists and is PhotoSize[]
+  const bestPhoto = ctx.message.photo[ctx.message.photo.length - 1];
+  console.log(`Photo size: ${bestPhoto.width}x${bestPhoto.height}`);
+});
+```
+
+---
+
+## 🧩 Modular Architecture (Sub-Routers)
+
+As your bot grows, you should split logic into independent modules. Each module is a standalone `Composer` instance with its own handlers.
+
+### Example Structure
+
+```
+src/
+├── index.ts          # Main entry, mounts all modules
+├── modules/
+│   ├── admin.ts      # Admin commands
+│   ├── shop.ts       # Shopping features
+│   └── support.ts    # Support ticket handlers
+```
+
+**`modules/admin.ts`**
+```typescript
+import { Composer } from 'ultra-tg-framework';
+
+export const adminModule = new Composer();
+
+adminModule.command('ban', async (ctx) => {
+  await ctx.reply('User banned.');
+});
+
+adminModule.command('stats', async (ctx) => {
+  await ctx.reply('Active users: 1,234');
+});
+```
+
+**`modules/shop.ts`**
+```typescript
+import { Composer } from 'ultra-tg-framework';
+
+export const shopModule = new Composer();
+
+shopModule.command('catalog', async (ctx) => {
+  await ctx.reply('Here is our product catalog...');
+});
+
+shopModule.action(/^buy_/, async (ctx) => {
+  await ctx.answerCbQuery('Added to cart!');
+});
+```
+
+**`index.ts`**
+```typescript
+import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
+import { adminModule } from './modules/admin';
+import { shopModule } from './modules/shop';
+
+const bot = new TelegramBot(new NodeApiClient('TOKEN'));
+
+// Mount all modules
+bot.use(adminModule);
+bot.use(shopModule);
+
+// Global fallback
+bot.on('text', async (ctx) => {
+  await ctx.reply('I don\'t understand. Try /help.');
+});
+
+bot.launch();
+```
+
+---
+
+## 🛡️ Error Handling with `.catch()`
+
+The `Composer` class has a built-in `.catch()` method that wraps the entire middleware chain in a try/catch:
+
+```typescript
+bot.catch(async (err, ctx) => {
+  console.error(`Error on update ${ctx.update.update_id}:`, err);
+  try {
+    await ctx.reply('Something went wrong.');
+  } catch { }
+});
+```
+
+This is the recommended way to handle errors globally. See the [[Error Handling|Error-Handling]] guide for more details.
+
+---
+
+## ⚙️ Under the Hood: `Composer.compose()`
+
+The static `Composer.compose(middlewares)` method is the engine that chains multiple middleware functions into a single executable pipeline. It implements the classic "onion" dispatch pattern:
+
+1. Starts with middleware at index 0.
+2. When `next()` is called, dispatches to middleware at index 1, and so on.
+3. If `next()` is called multiple times within the same middleware, an error is thrown.
+4. After the last middleware, the final `next()` propagates up to the parent chain.
+
+This is an internal implementation detail, but understanding it helps when debugging complex middleware chains.
