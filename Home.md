@@ -1,97 +1,60 @@
 # 🚀 Ultra Telegram Framework (UTF)
 
-A modern, lightweight, and fully-typed framework for creating Telegram bots. Built with a focus on speed, flexibility, and out-of-the-box support for the latest Bot API features and serverless environments.
+**Ultra Telegram Framework (UTF)** is a lightweight, modular, and strictly typed framework for building Telegram bots in TypeScript. It is specifically engineered to run seamlessly across multiple environments: from classic **Node.js** servers to **Google Apps Script (GAS)** and **Edge Computing** (Cloudflare Workers, Bun, Vercel).
 
-[![Documentation](https://img.shields.io/badge/docs-TypeDoc-blue.svg)](https://volodymyrdzola.github.io/tg-framework/) [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+## ✨ Key Features
 
-## ⚡️ Why UTF? (The Edge Over Others)
+- 🌍 **Multi-Runtime Architecture:** Specialized API adapters (`NodeApiClient`, `GasApiClient`, `WebApiClient`) ensure your bot's core logic runs anywhere without modification.
+- 🔘 **Declarative UI:** Build complex, multi-page inline keyboards effortlessly with our state-based `InlineMenu` routing system.
+- 🤖 **AI-Ready:** Exclusive `replyWithDraft` support allows you to simulate real-time AI typing and message streaming natively in Telegram.
+- 🛡 **Strictly Typed:** 100% TypeScript coverage for all Telegram API methods and objects. Enjoy perfect IDE IntelliSense.
+- 🪶 **Modern & Fast:** Built on modern Web Fetch API standards, keeping the framework incredibly fast with minimal overhead.
 
-While there are many great frameworks like grammY, UTF is specifically designed to solve the pain points of deploying bots on serverless platforms like **Google Apps Script (GAS)**, while providing a seamless migration path as your bot grows.
-
-* **🥇 Native Google Apps Script Support:** Unlike other frameworks that require complex polyfills to mock `fetch()` on GAS, UTF includes a native `GasApiClient`. It works out of the box using Google's `UrlFetchApp`.
-* **🧠 Smart Hybrid Sessions for GAS:** GAS is stateless and has strict limits on `PropertiesService` and `CacheService`. UTF includes a unique `GasHybridStorage` that seamlessly combines both, allowing you to build complex multi-step forms without losing user data or hitting quotas.
-* **🔋 Batteries Included:** No need to hunt for external plugins. Advanced features like `WizardScene` (for step-by-step dialogues), `SceneManager`, and interactive `InlineMenu` are built directly into the core.
-* **🤖 AI & Monetization Ready:** Native Context helpers designed for modern bots. Use `ctx.replyWithDraft()` to stream "typing" indicators for slow LLM responses, or `ctx.replyWithPaidMedia()` to easily monetize via Telegram Stars ⭐️.
-* **🔄 Seamless Scaling:** Start for free on Google Apps Script. When you need more power, move your code to Node.js or Cloudflare Workers and simply change the adapter (`GasApiClient` -> `WebApiClient`) — **zero changes to your business logic required**.
-
----
-
-## 🏗️ Architecture
-
-The framework is built on principles of scalability and strict typing. It follows a modular structure to ensure easy scaling and dependency injection:
-
-* **Core:** Fundamental classes for interacting with the API and handling events using a Middleware-based approach.
-* **Context:** Uses a **hydration** approach where the raw Telegram `Update` is wrapped in a `Context` instance, providing unified methods for quick responses.
-* **Adapters:** Environment-specific modules ensuring compatibility with Node.js, GAS, and Web/Fetch environments.
-* **Scenes & Stages:** Advanced logic for creating complex multi-step dialogues using `WizardScene` and `SceneManager`.
-* **Session:** Persistent user state storage between messages with support for Memory, GAS Cache, and Hybrid backends.
-
----
-
-## 🚀 Quick Start
-
-### Installation
+## 📦 Installation
 
 ```bash
-git clone https://github.com/VolodymyrDzola/tg-framework.git
-cd tg-framework
-npm install
+npm install ultra-tg-framework
 
 ```
 
-### Example (Node.js / Edge)
+## 🏁 Quick Start (Node.js)
+
+Here is a minimal example using the Node.js adapter with long polling:
 
 ```typescript
-import { Bot, WebApiClient } from './src';
+import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
 
-// Initialize the bot with the appropriate adapter
-const bot = new Bot('YOUR_TOKEN', new WebApiClient('YOUR_TOKEN'));
+// 1. Initialize the specific client and the bot
+const client = new NodeApiClient('YOUR_BOT_TOKEN');
+const bot = new TelegramBot(client);
 
+// 2. Register commands
 bot.command('start', async (ctx) => {
-  await ctx.reply('Hello! I am running on UTF with API 10.0 support 🚀');
+  await ctx.reply('Hello! I am powered by Ultra Telegram Framework 🚀');
 });
 
-// AI Streaming Style Example
-bot.command('ai', async (ctx) => {
-  const draftId = Date.now();
-  
-  // Show a temporary drafting message (simulating AI thinking)
-  await ctx.replyWithDraft(draftId, "Please wait, I'm thinking...");
-  
-  // Your logic here...
-  
-  await ctx.reply("Here is your generated response!");
+// 3. Listen to text messages
+bot.on('text', async (ctx) => {
+  await ctx.reply(`You said: ${ctx.text}`);
 });
 
+// 4. Launch the bot
 bot.launch();
+console.log('Bot is running!');
 
 ```
 
----
+## 📚 Documentation & Guides
 
-## 🧰 Context (ctx) Helpers
+Explore the Wiki to learn how to unlock the full potential of UTF:
 
-The `Context` object abstracts raw API calls into elegant methods. Besides standard API calls, it provides powerful high-level helpers:
-
-| Method | Description |
-| --- | --- |
-| `ctx.reply(text)` | Simple response to the current chat. |
-| `ctx.replyWithDraft(id, text)` | Streams a temporary message (AI-style). Lives for 30 seconds. |
-| `ctx.replyWithPoll(...)` | Sends advanced polls/quizzes with media and explanations. |
-| `ctx.replyWithPaidMedia(...)` | Monetization: send media unlockable by Telegram Stars ⭐️. |
-| `ctx.deleteAllReactions()` | Clears all reactions from the current user in the chat. |
-| `ctx.scene.enter('name')` | Enters a specific Wizard scene for step-by-step input. |
+* **[[Core Concepts & Context](https://gemini.google.com/gem/coding-partner/Context.md)](Context.md)** — Understand the `bot` engine and the `ctx` object.
+* **[[Inline Menus](https://www.google.com/search?q=InlineMenu.md)](https://www.google.com/search?q=InlineMenu.md)** — Learn how to build declarative multi-page interactive menus.
+* **[[Deploying to Google Apps Script](https://www.google.com/search?q=DEPLOY_GAS.md)](https://www.google.com/search?q=DEPLOY_GAS.md)** — Run your bot for free on Google's serverless infrastructure.
+* **[[Session Management](https://gemini.google.com/gem/coding-partner/Session.md)](Session.md)** — Handle user states with `MemoryStorage` or `GasHybridStorage`.
+* **[[Wizard Scenes](https://www.google.com/search?q=Wizard-Scenes.md)](https://www.google.com/search?q=Wizard-Scenes.md)** — Create step-by-step interactive user flows and forms.
+* **[[Edge Computing](https://www.google.com/search?q=Edge-Computing.md)](https://www.google.com/search?q=Edge-Computing.md)** — Deploying to Cloudflare Workers and Webhooks.
 
 ---
 
-## 📄 License
-
-This project is licensed under the **MIT License**.
-
-## ☕️ Support the Project
-
-If this framework helped you launch your bot faster, consider supporting the developer!
-
-👉 **[Support via Monobank](https://send.monobank.ua/jar/9WEy6keH3v)**
-
-Thank you for your support! ❤️
+*Built with ❤️ for the TypeScript community.*
