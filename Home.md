@@ -95,23 +95,23 @@ globalThis.doPost = (e: any) => {
 Explore the detailed guides in our Wiki to unlock the full potential of the Ultra Telegram Framework:
 
 ### 🚀 Getting Started
-* **[Home](./Home.md)** — The main landing page with an overview and quick start examples.
-* **[Migrating to UTF](./Migrating-to-UTF.md)** — A step-by-step guide to upgrading your bot from older or legacy scripts to UTF.
-* **[Architecture](./Architecture.md)** — Understand the adapter-based design and how UTF runs seamlessly across different environments.
-* **[Local Dev (Polling vs Webhooks)](./Local-Dev.md)** — Learn the best practices for running and testing your bot locally.
-* **[Deploy to GAS](./Deploy-to-GAS.md)** — A comprehensive tutorial on hosting your bot serverless on Google Apps Script.
-* **[Deploy to Cloudflare](./Edge-Computing.md)** — Instructions for deploying your bot to modern Edge runtimes like Cloudflare Workers.
+* **[[Home|Home]]** — The main landing page with an overview and quick start examples.
+* **[[Migrating to UTF|Migrating-to-UTF]]** — A step-by-step guide to upgrading your bot from older or legacy scripts to UTF.
+* **[[Architecture|Architecture]]** — Understand the adapter-based design and how UTF runs seamlessly across different environments.
+* **[[Local Dev (Polling vs Webhooks)|Local-Dev]]** — Learn the best practices for running and testing your bot locally.
+* **[[Deploy to GAS|Deploy-to-GAS]]** — A comprehensive tutorial on hosting your bot serverless on Google Apps Script.
+* **[[Deploy to Cloudflare|Edge-Computing]]** — Instructions for deploying your bot to modern Edge runtimes like Cloudflare Workers.
 
 ### 🧠 Framework Deep Dive
-* **[Core & Context](./Core-and-Context.md)** — Master the `TelegramBot` class and learn how to leverage the powerful `Context` object.
-* **[Sessions & Storage](./Sessions-and-Storage.md)** — Explore memory, GAS Cache, and Hybrid storage adapters for managing user data.
-* **[Middleware & Routing](./Middleware-and-Routing.md)** — Learn how to intercept, filter, and route incoming Telegram updates.
-* **[Error Handling](./Error-Handling.md)** — Best practices for catching and managing API errors gracefully in production.
+* **[[Core & Context|Core-and-Context]]** — Master the `TelegramBot` class and learn how to leverage the powerful `Context` object.
+* **[[Sessions & Storage|Sessions-and-Storage]]** — Explore memory, GAS Cache, and Hybrid storage adapters for managing user data.
+* **[[Middleware & Routing|Middleware-and-Routing]]** — Learn how to intercept, filter, and route incoming Telegram updates.
+* **[[Error Handling|Error-Handling]]** — Best practices for catching and managing API errors gracefully in production.
 
 ### 🧰 UI & Tools
-* **[Inline Menus](./Inline-Menus.md)** — Build interactive, paginated inline keyboards with declarative state management.
-* **[Wizard Scenes](./Scenes.md)** — Create multi-step forms and complex conversational flows using the Scene Manager.
-* **[Handling Files](./Downloading-Files.md)** — A guide to working with Telegram files, buffers, and multipart data.
+* **[[Inline Menus|Inline-Menus]]** — Build interactive, paginated inline keyboards with declarative state management.
+* **[[Wizard Scenes|Scenes]]** — Create multi-step forms and complex conversational flows using the Scene Manager.
+* **[[Handling Files|Downloading-Files]]** — A guide to working with Telegram files, buffers, and multipart data.
 
 ### 🔗 Resources
 * **[TypeDoc API Reference](https://volodymyrdzola.github.io/ultra-tg-framework/)** — The complete, auto-generated TypeScript API documentation for all classes and methods.
