@@ -1,147 +1,284 @@
-# 🎭 Scenes & Wizards (Step-by-Step Dialogues)
+# 🎭 Wizard Scenes (Step-by-Step Dialogues)
 
-Standard Telegram bot commands are linear: a user sends a command, and the bot replies. But what if you need to collect multiple pieces of information in a specific order? (e.g., a registration form, a quiz, or a shopping cart checkout).
+Standard bot commands are one-shot: user sends a command, bot replies. But many real-world use cases require collecting data across **multiple messages** in a specific order — registration forms, surveys, onboarding flows, order checkouts.
 
-In the **Ultra Telegram Framework (UTF)**, this is solved using **Scenes**. Specifically, UTF provides a highly optimized `WizardScene` class for building linear, step-by-step conversations.
+The Ultra Telegram Framework (UTF) solves this with **Scenes**. Specifically, the `WizardScene` class provides a linear, step-by-step conversation engine.
 
 ---
 
 ## ⚠️ Prerequisite: Sessions
-Because Scenes need to "remember" which step the user is currently on, **they rely entirely on the Session system.** You **MUST** register a session middleware (like `MemoryStorage` or `GasHybridStorage`) *before* registering your scenes. Read the [[Sessions & Storage|Sessions-and-Storage]] guide if you haven't yet.
+
+Scenes must "remember" which step the user is on between messages. This state is stored in the **session**. You **must** register a `session()` middleware before the `Stage`.
+
+*See the [[Sessions & Storage|Sessions-and-Storage]] guide for setup details.*
+
+---
+
+## 🏗 Architecture Overview
+
+The Scene system consists of three components:
+
+| Component | Role |
+| :--- | :--- |
+| **`WizardScene`** | Defines a linear sequence of step handlers. Each step is a middleware function. |
+| **`SceneManager`** (`ctx.scene`) | Injected into the context by `Stage`. Provides methods to enter/leave scenes, advance steps, and access temporary state. |
+| **`Stage`** | A middleware router that checks if the user is currently in a scene. If yes, it routes the update to the active scene's current step. If not, it passes control to the normal bot handlers. |
 
 ---
 
 ## 🚀 Creating a Wizard Scene
 
-Let's build a simple 3-step User Registration flow:
+Let's build a 3-step **User Registration** flow:
 1. Ask for the user's name.
-2. Ask for the user's age.
-3. Save the data and finish.
+2. Ask for the user's age (with validation).
+3. Confirm and save.
 
 ### Step 1: Define the WizardScene
-A `WizardScene` takes a unique string ID and an array of handler functions (steps).
+
+A `WizardScene` takes a unique ID and a list of handler functions (steps). Steps are executed sequentially as the user provides input.
 
 ```typescript
-import { WizardScene, SceneContext } from 'tg-framework';
+import { WizardScene, SceneContext } from 'ultra-tg-framework';
 
-// Create a scene with the ID 'registration'
 export const registrationScene = new WizardScene<SceneContext>(
-  'registration',
-  
-  // Step 0: Initial prompt
+  'registration', // Unique scene ID
+
+  // Step 0: Greeting & first question
   async (ctx) => {
-    await ctx.reply("Welcome! Let's get you registered. What is your name?");
-    
-    // Move to the next step and wait for the user's reply
-    ctx.scene.next();
+    await ctx.reply("Welcome! Let's get you registered.\n\nWhat is your name?");
+    ctx.scene.next(); // Advance the pointer to Step 1
   },
-  
-  // Step 1: Handle Name, Ask for Age
+
+  // Step 1: Handle name, ask for age
   async (ctx) => {
-    // 1. Save the input into the temporary scene state
-    ctx.scene.state.name = ctx.text; 
-    
-    // 2. Ask the next question
-    await ctx.reply(`Nice to meet you, ${ctx.scene.state.name}! How old are you?`);
-    
-    // 3. Move to the next step
-    ctx.scene.next();
-  },
-  
-  // Step 2: Final Step
-  async (ctx) => {
-    const age = parseInt(ctx.text || '');
-    
-    if (isNaN(age)) {
-      // Validation failed! Do NOT call next(), ask again.
-      return ctx.reply("Please enter a valid number for your age.");
+    const name = ctx.text;
+    if (!name || name.length < 2) {
+      return ctx.reply('Please enter a valid name (at least 2 characters):');
+      // NOT calling ctx.scene.next() — user stays on this step
     }
 
-    // Retrieve the name we saved in Step 1
+    ctx.scene.state.name = name; // Save to temporary scene state
+    await ctx.reply(`Nice to meet you, ${name}! How old are you?`);
+    ctx.scene.next(); // Advance to Step 2
+  },
+
+  // Step 2: Handle age, finish
+  async (ctx) => {
+    const age = parseInt(ctx.text || '');
+
+    if (isNaN(age) || age < 1 || age > 150) {
+      return ctx.reply('Please enter a valid age (1-150):');
+    }
+
     const name = ctx.scene.state.name;
-    
-    await ctx.reply(`Registration complete! Name: ${name}, Age: ${age}.`);
-    
-    // EXTREMELY IMPORTANT: Leave the scene when finished!
+    await ctx.reply(
+      `✅ Registration complete!\n\n` +
+      `Name: ${name}\n` +
+      `Age: ${age}`
+    );
+
+    // IMPORTANT: Always leave the scene when finished
     ctx.scene.leave();
   }
 );
-
 ```
 
 ### Step 2: Register the Stage
 
-Scenes live inside a `Stage`. The Stage acts as a global router that intercepts updates and redirects them to the active scene.
+Scenes live inside a `Stage`. The Stage acts as a global middleware that intercepts updates and routes them to the active scene.
 
 ```typescript
-import { Bot, session, MemoryStorage, Stage } from 'tg-framework';
-import { registrationScene } from './scenes'; // Import the scene from above
+import { TelegramBot, NodeApiClient, session, MemoryStorage, Stage } from 'ultra-tg-framework';
+import { registrationScene } from './scenes';
 
-const bot = new Bot('TOKEN', client);
+const bot = new TelegramBot(new NodeApiClient('TOKEN'));
 
 // 1. Sessions MUST be registered first
-bot.use(session({ storage: new MemoryStorage() }));
+bot.use(session({
+  storage: new MemoryStorage(),
+  initial: () => ({})
+}));
 
-// 2. Initialize Stage with an array of all your scenes
+// 2. Create a Stage with all your scenes
 const stage = new Stage([registrationScene]);
 
-// 3. Register Stage as global middleware
+// 3. Register Stage as middleware
 bot.use(stage.middleware());
-
 ```
 
 ### Step 3: Enter the Scene
 
-Now, you can trigger this scene from anywhere in your bot using `ctx.scene.enter()`.
+Trigger the scene from anywhere using `ctx.scene.enter()`:
 
 ```typescript
 bot.command('register', async (ctx) => {
-  // Puts the user inside the 'registration' scene.
-  // The first step (Step 0) will execute automatically!
   ctx.scene.enter('registration');
+  // Step 0 will execute automatically on the NEXT update.
+  // If Step 0 sends a message, it runs immediately.
 });
-
 ```
 
 ---
 
-## 🧰 The SceneManager API (`ctx.scene`)
+## 🧰 The `ctx.scene` API (SceneManager)
 
-Whenever a user is inside a scene, the `ctx.scene` object provides powerful methods to control the flow.
+When the `Stage` middleware is active, UTF injects a `ctx.scene` object into every context:
 
 | Method / Property | Description |
-| --- | --- |
-| `ctx.scene.next()` | Advances the pointer to the next step function in the array. |
-| `ctx.scene.leave()` | Exits the scene completely and **clears** the temporary state. |
-| `ctx.scene.enter('id')` | Exits the current scene and instantly enters another one. |
-| `ctx.scene.selectStep(index)` | Jumps to a specific step index. (e.g., `selectStep(0)` restarts the scene). |
-| `ctx.scene.state` | An object `{}` used to safely share temporary variables between steps. |
+| :--- | :--- |
+| `ctx.scene.enter(name, initialState?)` | Enter a scene by name. Optionally pass initial state data. If currently in a scene, exits it first. |
+| `ctx.scene.leave()` | Exit the current scene. Clears all temporary scene data (`state`, `step`). |
+| `ctx.scene.next()` | Advance the step pointer by 1. The next update from this user will trigger the next step handler. |
+| `ctx.scene.selectStep(index)` | Jump to a specific step by its index. `selectStep(0)` restarts the scene. |
+| `ctx.scene.state` | A temporary `Record<string, any>` for sharing data between steps. Automatically destroyed on `leave()`. |
+| `ctx.scene.session` | The raw scene session data (`{ name, step, state }`). |
 
 ---
 
-## 💡 Best Practices for Wizards
+## 🔄 The Scene Lifecycle
 
-### 1. The Power of `ctx.scene.state`
+```mermaid
+sequenceDiagram
+    participant User
+    participant Stage
+    participant WizardScene
+    participant Session
 
-Do not save partial form data into your global `ctx.session` or database. Use `ctx.scene.state`.
-Why? Because if the user cancels the registration halfway through (by calling `ctx.scene.leave()`), the framework automatically destroys `ctx.scene.state`, keeping your database and sessions clean from garbage data.
+    User->>Stage: Sends /register
+    Stage->>Session: Check __scene (empty)
+    Stage-->>Stage: No active scene → pass to bot handlers
+    Note over Stage: bot.command('register') calls ctx.scene.enter('registration')
+    Stage->>Session: Save { name: 'registration', step: 0 }
+    
+    User->>Stage: Sends "John"
+    Stage->>Session: Read __scene → { name: 'registration', step: 0 }
+    Stage->>WizardScene: Execute Step 0 handler
+    WizardScene->>Session: ctx.scene.next() → step: 1
 
-### 2. Handling Cancellations
+    User->>Stage: Sends "25"
+    Stage->>Session: Read __scene → { step: 1 }
+    Stage->>WizardScene: Execute Step 1 handler
+    WizardScene->>Session: ctx.scene.leave() → delete __scene
+```
 
-Users often change their minds. You should always provide a way out of a scene so they don't get "stuck". You can add a global fallback inside your scenes or check for a specific command at the start of your steps:
+---
+
+## 💡 Best Practices
+
+### 1. Use `ctx.scene.state` for Temporary Data
+
+Do **not** save partial form data into `ctx.session` or your database. Use `ctx.scene.state` instead.
+
+**Why?** If the user abandons the scene (by typing `/cancel` or just stopping), calling `ctx.scene.leave()` automatically destroys `ctx.scene.state`, keeping your storage clean from garbage data.
+
+```typescript
+// ✅ Correct — temporary data in scene state
+ctx.scene.state.name = 'John';
+ctx.scene.state.age = 25;
+
+// ❌ Wrong — pollutes the main session with incomplete data
+ctx.session.registrationName = 'John';
+```
+
+### 2. Handle Cancellations
+
+Users often change their minds. Always provide a way out of a scene:
 
 ```typescript
 async (ctx) => {
+  // Check for cancel at the beginning of each step
   if (ctx.text === '/cancel' || ctx.text === '❌ Cancel') {
-    await ctx.reply("Registration cancelled.");
-    return ctx.scene.leave(); // Stop execution and exit
+    await ctx.reply('Registration cancelled.');
+    return ctx.scene.leave();
   }
-  
-  // ... continue normal step logic
-}
 
+  // ... normal step logic
+}
 ```
 
-### 3. Input Validation
+**Pro tip:** You can also register a command handler directly on the `WizardScene` (since it extends `Composer`):
 
-If a user enters invalid data (e.g., text instead of an email), **do not call `ctx.scene.next()**`. Simply send an error message. The user will remain on the exact same step, and their next message will hit the same handler again, allowing them to try again.
+```typescript
+const myScene = new WizardScene('form',
+  // ... steps
+);
+
+// This handler has priority over the current step
+myScene.command('cancel', async (ctx) => {
+  await ctx.reply('Cancelled!');
+  ctx.scene.leave();
+});
+```
+
+### 3. Input Validation Without Throwing
+
+If the user enters invalid data, **do not throw an error** and **do not call `ctx.scene.next()`**. Simply send a warning message. The user stays on the same step and their next message triggers the same handler:
+
+```typescript
+async (ctx) => {
+  const email = ctx.text || '';
+
+  if (!email.includes('@')) {
+    // ← No ctx.scene.next() — user stays here
+    return ctx.reply('Please enter a valid email address:');
+  }
+
+  ctx.scene.state.email = email;
+  ctx.scene.next();
+  await ctx.reply('Email saved! What is your phone number?');
+}
+```
+
+### 4. Jumping Between Steps
+
+Use `ctx.scene.selectStep(index)` to implement non-linear flows:
+
+```typescript
+async (ctx) => {
+  if (ctx.text === 'edit name') {
+    ctx.scene.selectStep(1); // Go back to the name input step
+    return ctx.reply('Please re-enter your name:');
+  }
+  // ... normal flow
+}
+```
+
+### 5. Passing Initial State
+
+You can pass data into a scene when entering it:
+
+```typescript
+bot.command('edit_profile', async (ctx) => {
+  ctx.scene.enter('profile_editor', {
+    existingName: ctx.session.name,
+    existingAge: ctx.session.age
+  });
+});
+
+// Inside the scene:
+async (ctx) => {
+  const existing = ctx.scene.state.existingName;
+  await ctx.reply(`Your current name is "${existing}". Enter a new name or send /skip:`);
+  ctx.scene.next();
+}
+```
+
+---
+
+## 🎭 Multiple Scenes
+
+You can register as many scenes as you need. Users can transition between scenes using `ctx.scene.enter()`:
+
+```typescript
+const registerScene = new WizardScene('register', /* ... */);
+const surveyScene = new WizardScene('survey', /* ... */);
+const orderScene = new WizardScene('order', /* ... */);
+
+const stage = new Stage([registerScene, surveyScene, orderScene]);
+bot.use(stage.middleware());
+
+// Transitioning between scenes
+bot.command('register', (ctx) => ctx.scene.enter('register'));
+bot.command('survey', (ctx) => ctx.scene.enter('survey'));
+bot.command('order', (ctx) => ctx.scene.enter('order'));
+```
