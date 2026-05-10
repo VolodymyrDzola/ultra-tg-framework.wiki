@@ -1,117 +1,124 @@
 # 💻 Local Development: Polling vs Webhooks
 
-When building a Telegram bot, your bot needs a way to receive updates (messages, button clicks) from Telegram's servers. There are two ways to do this: **Long Polling** and **Webhooks**.
+When developing a Telegram bot, your application needs a way to receive updates (messages, button clicks, etc.) from the Telegram servers. The Telegram API provides two mutually exclusive methods for this: **Long Polling** and **Webhooks**.
 
-Because the **Ultra Telegram Framework (UTF)** is heavily optimized for Serverless environments like Google Apps Script (GAS) and Cloudflare Workers, your production bot will almost certainly use Webhooks. 
-
-However, testing Webhooks locally on your computer is frustrating. This guide explains the difference and shows how to set up a seamless local development workflow.
+The Ultra Telegram Framework (UTF) fully supports both methods. This guide will help you understand the differences and how to use them effectively during local development.
 
 ---
 
-## ⚖️ Polling vs. Webhooks
+## 🆚 Quick Comparison
 
-### 1. Long Polling (The "Pull" Method)
-Your bot actively connects to Telegram and asks, *"Do you have any new messages for me?"* If there are none, the connection stays open for a few seconds before trying again.
-* **Pros:** Works perfectly on your local Wi-Fi. No public IP address, SSL certificate, or router configuration required. Just run your script, and it works.
-* **Cons:** Not supported on serverless platforms like GAS or Cloudflare (they cannot keep long-running connections open in the background).
-
-### 2. Webhooks (The "Push" Method)
-You give Telegram a public URL (e.g., `https://script.google.com/...`). Whenever a user messages the bot, Telegram immediately sends an HTTP POST request to that URL.
-* **Pros:** Instantaneous, highly efficient, and strictly required for Serverless (GAS/Edge) deployments.
-* **Cons:** Hard to test locally because your `localhost` is not accessible to Telegram's servers without third-party tunnels.
+| Feature | Long Polling | Webhooks |
+| :--- | :--- | :--- |
+| **How it works** | Bot continuously asks Telegram: "Any new messages?" | Telegram actively pushes new messages to your server's URL. |
+| **Best used for** | Local development, testing, bots running on a VPS. | Production, Serverless (Google Apps Script, Cloudflare Workers). |
+| **Local Setup** | Instant. Works behind firewalls and NAT routers. | Requires a public URL (e.g., using `ngrok` or `localtunnel`). |
+| **Latency** | Slightly higher (milliseconds). | Lowest (instant push). |
 
 ---
 
-## 🛠️ The UTF Solution: Seamless Switching
+## 🔄 Method 1: Long Polling (Recommended for Local Dev)
 
-UTF makes it incredibly easy to use **Polling for local development** and **Webhooks for production** without changing a single line of your business logic. 
+Long Polling is the easiest way to start building your bot. You don't need a public IP address, SSL certificates, or a web server. You just run your script, and it reaches out to Telegram.
 
-By taking advantage of UTF's decoupled Adapters, you can create a separate entry point file specifically for local development.
+### How to use Polling in UTF
 
-### Step 1: Create a Local Entry Point (`dev.ts`)
-
-Instead of using `GasApiClient` and `GasHybridStorage`, you will initialize your bot using the Node.js adapter and `MemoryStorage`.
+To start polling, simply use the `bot.launch()` method. Under the hood, UTF manages the polling loop and automatically handles network timeouts and reconnections.
 
 ```typescript
-import { Bot, WebApiClient, session, MemoryStorage } from 'tg-framework';
+import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
 
-// Optional: Import your modular scenes and routers from other files
-// import { registrationScene } from './scenes'; 
+const bot = new TelegramBot(new NodeApiClient('YOUR_BOT_TOKEN'));
 
-const TOKEN = 'YOUR_TELEGRAM_BOT_TOKEN';
-
-// 1. Use the WebApiClient for Node.js local development
-const bot = new Bot(TOKEN, new WebApiClient(TOKEN));
-
-// 2. Use MemoryStorage (since GAS Cache doesn't exist locally)
-bot.use(session({ storage: new MemoryStorage() }));
-
-// 3. Add your logic (or import it from a shared router)
 bot.command('start', async (ctx) => {
-  await ctx.reply("Hello from localhost! 💻");
+  await ctx.reply('Bot is running via Long Polling! 🔄');
 });
 
-// 4. Start Long Polling!
+// Start the polling loop
 bot.launch()
-  .then(() => console.log("Bot is running locally via Polling!"))
-  .catch(console.error);
-
+  .then(() => console.log('Polling started...'))
+  .catch(err => console.error('Failed to start polling', err));
 ```
 
-### Step 2: Run it locally
-
-You can run this file directly using tools like `ts-node` or `tsx` during development. Add this script to your `package.json`:
-
-```json
-{
-  "scripts": {
-    "dev": "ts-node src/dev.ts"
-  }
-}
-
-```
-
-Run `npm run dev` in your terminal. Your bot will instantly connect to Telegram and start responding to messages right from your computer.
+*⚠️ **Note:** You cannot use `bot.launch()` if a webhook is currently set for your bot. You must delete the webhook first by calling `await bot.api.deleteWebhook()` or by manually hitting the Telegram API endpoint.*
 
 ---
 
-## 🚢 Moving to Production (GAS Webhooks)
+## 🪝 Method 2: Webhooks (Testing Locally)
 
-When you are ready to publish your bot to Google Apps Script, you leave `dev.ts` alone. Instead, your build tool (like `esbuild`) should point to your production entry point (e.g., `index.ts`), which uses the Webhook method (`handleUpdate`).
+In production environments like Serverless Edge functions or Google Apps Script, Webhooks are mandatory because these environments cannot run continuous background loops.
+
+To test Webhooks locally, you must expose your local development server to the internet so Telegram can reach it.
+
+### Step 1: Expose your local server
+
+Use a tool like [ngrok](https://ngrok.com/) to create a secure tunnel to your local machine:
+
+```bash
+# Expose port 3000 to the internet
+ngrok http 3000
+```
+
+*ngrok will give you an HTTPS URL like `https://1234-abcd.ngrok-free.app`.*
+
+### Step 2: Set up a local Express server
+
+Here is how you handle Webhook requests using Node.js and Express:
 
 ```typescript
-import { Bot, GasApiClient, session, GasHybridStorage } from 'tg-framework';
+import express from 'express';
+import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
 
-// Use GAS specific adapter and storage
-const bot = new Bot('TOKEN', new GasApiClient('TOKEN'));
-bot.use(session({ storage: new GasHybridStorage() }));
+const TOKEN = 'YOUR_BOT_TOKEN';
+const WEBHOOK_URL = '[https://1234-abcd.ngrok-free.app/webhook](https://1234-abcd.ngrok-free.app/webhook)'; // Your ngrok URL
 
-// ... SAME shared business logic ...
+const app = express();
+app.use(express.json());
 
-// Expose the Webhook endpoint for Google Apps Script
-declare const global: any;
-global.doPost = (e: any) => {
-  if (e.postData && e.postData.contents) {
-    const update = JSON.parse(e.postData.contents);
+const client = new NodeApiClient(TOKEN);
+const bot = new TelegramBot(client);
+
+bot.command('start', async (ctx) => {
+  await ctx.reply('Bot is receiving Webhooks locally! 🪝');
+});
+
+// The webhook endpoint
+app.post('/webhook', async (req, res) => {
+  try {
+    // Optional: Optimize response times by intercepting the first API call
+    client.enableWebhookReply();
     
-    // Instead of .launch(), we feed the update directly into the bot
-    bot.handleUpdate(update);
+    // Pass the raw update to the bot engine
+    await bot.handleUpdate(req.body);
+    
+    // Check if we captured a reply to send back in the HTTP response
+    const replyPayload = client.consumeWebhookReply();
+    
+    if (replyPayload) {
+      res.json(replyPayload);
+    } else {
+      res.json({ ok: true }); // Always acknowledge the webhook
+    }
+  } catch (error) {
+    console.error('Webhook error:', error);
+    res.status(500).send('Internal Server Error');
   }
-  return ContentService.createTextOutput('OK');
-};
+});
 
+// Start the server and tell Telegram where to send updates
+app.listen(3000, async () => {
+  console.log('Local Express server listening on port 3000');
+  
+  // Register the webhook with Telegram
+  await client.setWebhook({ url: WEBHOOK_URL });
+  console.log(`Webhook set to: ${WEBHOOK_URL}`);
+});
 ```
 
 ---
 
-## 🚇 Advanced: Testing Webhooks Locally (ngrok)
+## 💡 Best Practices Summary
 
-If you absolutely *must* test Webhooks locally instead of Polling (for example, to test extremely specific HTTP header behavior), you can use a tunneling tool like **ngrok** or **Cloudflare Tunnels**.
-
-1. Install `ngrok` and run: `ngrok http 3000`
-2. `ngrok` will give you an HTTPS URL (e.g., `https://abcd.ngrok.app`).
-3. Tell Telegram to send updates to this URL:
-`https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://abcd.ngrok.app`
-4. Write a simple Express server in Node.js on port 3000 that passes the `req.body` into `bot.handleUpdate(req.body)`.
-
-*Note: For 99% of development, the Long Polling method (`bot.launch()`) is much faster, requires zero configuration, and provides the exact same developer experience!*
+1. **Develop Locally with Polling:** Use `bot.launch()` and `MemoryStorage` to iterate quickly without worrying about `ngrok` or routing.
+2. **Test Webhooks Before Deploying:** Before pushing to Google Apps Script or Cloudflare, set up an Express wrapper and use `ngrok` to ensure your webhook logic (`bot.handleUpdate`) works perfectly.
+3. **Always Acknowledge Webhooks:** If your webhook endpoint does not return an HTTP `200 OK` (like `res.json({ ok: true })`), Telegram will assume your server is down and will retry sending the same update repeatedly.
