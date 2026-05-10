@@ -1,137 +1,243 @@
 # 🔄 Migrating to UTF
 
-Welcome to the Ultra Telegram Framework! Version 1.0 brings a modern architectural overhaul based on **Separation of Concerns**. If you are migrating your bot to UTF or updating from an early prototype, here are the core concepts and patterns you need to follow.
+Welcome to the **Ultra Telegram Framework**! This guide covers the core patterns you need to know when migrating your bot from another framework (grammY, Telegraf, custom scripts) or from a legacy prototype to UTF v1.0.
 
 ---
 
 ## 1. Initialization: The Adapter Pattern
 
-UTF separates the bot logic from the network (HTTP) layer. To initialize the `TelegramBot`, you must provide an **API Client Adapter** specific to your environment. This allows the exact same bot logic to run anywhere without modifications.
+UTF separates bot logic from the network layer. To create a `TelegramBot`, you must provide an **API Client Adapter** for your target environment.
 
 ```typescript
 import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
 
-// Explicitly define the environment adapter (e.g., Node.js)
-const client = new NodeApiClient('YOUR_TOKEN');
+const client = new NodeApiClient('YOUR_BOT_TOKEN');
 const bot = new TelegramBot(client);
 ```
 
-**Available Adapters:**
+| Adapter | Environment | Transport |
+| :--- | :--- | :--- |
+| `NodeApiClient` | Node.js 18+ | Native `fetch`, Webhook Reply optimization |
+| `GasApiClient` | Google Apps Script | `UrlFetchApp` (synchronous) |
+| `WebApiClient` | Cloudflare Workers, Deno, Bun, Vercel Edge | Standard Web Fetch API |
 
-* `NodeApiClient` — For Node.js 18+ (uses native `fetch`).
-* `GasApiClient` — For Google Apps Script (uses `UrlFetchApp`).
-* `WebApiClient` — For Edge runtimes (Cloudflare Workers, Deno, Bun).
+**Migration from grammY/Telegraf:**
+
+```typescript
+// grammY
+const bot = new Bot('TOKEN');
+
+// UTF — explicit adapter injection
+const bot = new TelegramBot(new NodeApiClient('TOKEN'));
+```
+
+The benefit: your bot logic stays identical, but you can swap the adapter to deploy anywhere without code changes.
+
 ---
 
-## 2. Declarative Inline Menus
+## 2. Middleware & Commands — Familiar Syntax
 
-Handling inline keyboards and callback queries manually is a thing of the past. UTF features a **Page-Based Menu System** (`InlineMenu`). You define pages and button actions declaratively, and the framework handles the state and message editing for you.
+If you've used grammY or Telegraf, the UTF syntax will feel like home:
+
+```typescript
+// Middleware — identical pattern
+bot.use(async (ctx, next) => {
+  const start = Date.now();
+  await next();
+  console.log(`Processed in ${Date.now() - start}ms`);
+});
+
+// Commands — identical syntax
+bot.command('start', async (ctx) => {
+  await ctx.reply('Hello!');
+});
+
+// Callback queries — identical syntax  
+bot.action('accept', async (ctx) => {
+  await ctx.answerCbQuery('Accepted!');
+});
+
+// Filter by update type
+bot.on('text', async (ctx) => {
+  await ctx.reply(`You said: ${ctx.text}`);
+});
+```
+
+---
+
+## 3. Sessions — Environment-Aware Storage
+
+UTF ships with storage adapters optimized for each platform:
+
+```typescript
+import { session, MemoryStorage, GasHybridStorage } from 'ultra-tg-framework';
+
+// Node.js (local dev)
+bot.use(session({ storage: new MemoryStorage() }));
+
+// Google Apps Script (production)
+bot.use(session({ storage: new GasHybridStorage() }));
+```
+
+**Migration note:** No plugin installation required. Sessions, scenes, and menus are all built into the core.
+
+---
+
+## 4. Scenes — Built-in, No Plugins
+
+In grammY, multi-step flows require installing `@grammyjs/conversations` or `@grammyjs/scenes`. In UTF, `WizardScene` and `Stage` are part of the core:
+
+```typescript
+import { WizardScene, Stage, SceneContext } from 'ultra-tg-framework';
+
+const registration = new WizardScene<SceneContext>('register',
+  async (ctx) => {
+    await ctx.reply('What is your name?');
+    ctx.scene.next();
+  },
+  async (ctx) => {
+    ctx.scene.state.name = ctx.text;
+    await ctx.reply(`Hello, ${ctx.text}! Registration complete.`);
+    ctx.scene.leave();
+  }
+);
+
+const stage = new Stage([registration]);
+bot.use(stage.middleware());
+```
+
+---
+
+## 5. Inline Menus — Declarative Pages
+
+UTF introduces a page-based menu system instead of raw callback query management:
 
 ```typescript
 import { InlineMenu, InlineKeyboard } from 'ultra-tg-framework';
 
-// 1. Define the menu and its pages
-const settingsMenu = new InlineMenu('settings')
-  .page('main', (ctx) => ({
-    text: '⚙️ Settings Menu:',
-    keyboard: new InlineKeyboard()
-      .text('Turn On Notifications', 'notify_on')
-  }));
+const menu = new InlineMenu('settings');
 
-// 2. Define button actions
-settingsMenu.action('notify_on', async (ctx) => {
-  ctx.session.notify = true;
-  await ctx.answerCbQuery('Turned on!');
-  
-  // Automatically updates the current menu page!
-  await ctx.menu?.setPage('main'); 
+menu.page('main', (ctx) => ({
+  text: '⚙️ Settings:',
+  keyboard: new InlineKeyboard()
+    .text('🔔 Notifications', 'toggle_notify')
+    .row()
+    .menu('🌍 Language', 'settings', 'language') // Navigate to another page
+}));
+
+menu.page('language', (ctx) => ({
+  text: '🌍 Choose language:',
+  keyboard: new InlineKeyboard()
+    .text('English', 'set_en')
+    .text('Українська', 'set_uk')
+}), { back: 'main' }); // Automatic "⬅️ Back" button
+
+menu.action('toggle_notify', async (ctx) => {
+  await ctx.answerCbQuery('Toggled!');
+  await ctx.menu?.setPage('main');
 });
 
-// 3. Register middleware and trigger the menu
-bot.use(settingsMenu.middleware());
+bot.use(menu.middleware());
 
-bot.command('menu', async (ctx) => {
+bot.command('settings', async (ctx) => {
   await ctx.menu?.setPage('main');
 });
 ```
 
-*Read the full [[Inline Menus guide|Inline-Menus]] for advanced navigation and pagination.*
-
 ---
 
-## 3. Google Apps Script (GAS) Entry Point
+## 6. Google Apps Script — The `doPost` Entry Point
 
-If you are deploying to Google Apps Script, your `doPost(e)` trigger must be synchronous to properly return a `200 OK` response to Telegram.
+If deploying to GAS, your `doPost(e)` must be set up to pass updates to the bot:
 
-When bundling your code (e.g., with `esbuild`), inject the bot and call `handleUpdate` synchronously. Return `ContentService` immediately to prevent Telegram from retrying the webhook:
-
-```javascript
-// Inside your build.js stdin/autoEntryCode:
+```typescript
 globalThis.doPost = (e) => {
   try {
     if (!e?.postData?.contents) return;
     const update = JSON.parse(e.postData.contents);
-
-    // Call the bot synchronously (do not await)
     bot.handleUpdate(update);
-    
-    // Return OK immediately to satisfy Telegram webhook
-    return ContentService.createTextOutput("OK");
   } catch (err) {
     console.error(err);
-    return ContentService.createTextOutput("Error");
   }
+  return ContentService.createTextOutput('OK');
 };
 ```
 
-*See the full deployment guide at [[Deploy to GAS|Deploy-to-GAS]].*
+Bundle with `esbuild` (see [[Deploy to GAS|Deploy-to-GAS]] for the full guide).
 
 ---
 
-## 4. Webhook Reply Optimization (Node.js)
+## 7. Webhook Reply Optimization (Node.js)
 
-If you are running a Node.js Express/Fastify server, you can optimize your response times. `NodeApiClient` can intercept the first `ctx.reply()` and return it directly inside the Webhook HTTP response, saving an extra API request.
+`NodeApiClient` can intercept the first `ctx.reply()` and send it back inside the webhook HTTP response, saving an API round-trip:
 
 ```typescript
 app.post('/webhook', async (req, res) => {
   const client = bot.api as NodeApiClient;
-  
-  // Enable interception for this specific request
   client.enableWebhookReply();
-  
+
   await bot.handleUpdate(req.body);
-  
-  // Extract the intercepted payload
-  const replyPayload = client.consumeWebhookReply();
-  
-  if (replyPayload) {
-    res.json(replyPayload); // Send to Telegram via HTTP response
-  } else {
-    res.json({ ok: true });
-  }
+
+  const payload = client.consumeWebhookReply();
+  res.json(payload || { ok: true });
 });
 ```
 
-*⚠️ **Note:** When a method is captured this way, `ctx.reply()` returns an empty object `{}` because Telegram does not send an API response back for webhook replies.*
+> [!WARNING]
+> When a reply is captured this way, `ctx.reply()` returns `{}` instead of a `Message` object, because Telegram doesn't send a response back for webhook replies.
 
 ---
 
-## 5. Streaming & AI Drafts
+## 8. AI Streaming with Drafts
 
-If you are integrating LLMs (like OpenAI or Gemini) and want to simulate a "typing" effect, use the `ctx.replyWithDraft()` method. It automatically handles Telegram Rate Limits (`429 Too Many Requests`) by debouncing your edits.
+UTF's `ctx.replyWithDraft()` sends a temporary "draft" message that auto-debounces edits, perfect for streaming LLM responses:
 
 ```typescript
 bot.command('ai', async (ctx) => {
-  // Initiates a draft message that safely auto-updates
-  await ctx.replyWithDraft('ai_draft', { text: 'Thinking...' });
-  
-  // ... inside your LLM stream callback:
-  // bot.editMessageDraft('ai_draft', newChunk);
+  const draftId = Date.now();
+
+  // Show a thinking indicator (lives for 30 seconds)
+  await ctx.replyWithDraft(draftId, { text: '🤔 Generating response...' });
+
+  // ... call your LLM API ...
+  const answer = await callOpenAI(ctx.text);
+
+  // Send the final response
+  await ctx.reply(answer);
 });
 ```
 
 ---
 
-## Need Help?
+## 📝 Migration Cheatsheet
 
-Check out the [[Core & Context|Core-and-Context]] page to learn more about the updated `ctx` object, or refer to the [TypeDoc API Reference](https://volodymyrdzola.github.io/ultra-tg-framework/) for strict typings!
+| Feature | grammY / Telegraf | UTF |
+| :--- | :--- | :--- |
+| **Init bot** | `new Bot('TOKEN')` | `new TelegramBot(new NodeApiClient('TOKEN'))` |
+| **Text filter** | `bot.on('message:text')` | `bot.on('text')` |
+| **Photo filter** | `bot.on('message:photo')` | `bot.on('photo')` |
+| **Callback query** | `bot.callbackQuery('id')` | `bot.action('id')` |
+| **Command** | `bot.command('start', ...)` | `bot.command('start', ...)` ✅ Same |
+| **Middleware** | `bot.use(fn)` | `bot.use(fn)` ✅ Same |
+| **Context reply** | `ctx.reply('text')` | `ctx.reply('text')` ✅ Same |
+| **Answer callback** | `ctx.answerCallbackQuery()` | `ctx.answerCbQuery()` |
+| **Interactive menu** | `new Menu('id')` *(plugin)* | `new InlineMenu('id')` *(core)* |
+| **Scenes** | `createConversation()` *(plugin)* | `new WizardScene('id', ...)` *(core)* |
+| **Sessions** | `bot.use(session(...))` | `bot.use(session(...))` ✅ Same |
+| **Error handler** | `bot.catch(handler)` | `bot.catch(handler)` ✅ Same |
+
+---
+
+## 🚀 Summary
+
+Migrating to UTF takes minutes, not days. You get the same familiar syntax, but with:
+- **Adapter-based architecture** — deploy anywhere without code changes.
+- **Built-in scenes, menus, and sessions** — no external plugins.
+- **Native GAS support** — no polyfills or fetch shims.
+- **Full Bot API 10.0 coverage** — including Live Photos, Draft messages, Paid Media, and Guest Mode.
+
+*Explore the full documentation:*
+- [[Core & Context|Core-and-Context]]
+- [[Sessions & Storage|Sessions-and-Storage]]
+- [[Inline Menus|Inline-Menus]]
+- [[Wizard Scenes|Scenes]]
