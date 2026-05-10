@@ -26,7 +26,7 @@ Create a file named `src/bot.ts`. Here, we use the `GasApiClient` for network re
 
 ```typescript
 // src/bot.ts
-import { TelegramBot, GasApiClient, GasHybridStorage, SessionManager } from 'ultra-tg-framework';
+import { TelegramBot, GasApiClient, GasHybridStorage, SessionManager } from 'ultra-telegram-framework';
 
 // Initialize the bot with the GAS Adapter
 const client = new GasApiClient('YOUR_BOT_TOKEN');
