@@ -1,146 +1,169 @@
-# 🚀 Deploying to Google Apps Script (GAS)
+# ☁️ Deploying to Google Apps Script (GAS)
 
-One of the biggest advantages of the **Ultra Telegram Framework (UTF)** is its native support for Google Apps Script. GAS provides a fantastic, **100% free serverless environment** with direct access to Google Sheets, Drive, and Gmail.
+Google Apps Script (GAS) is a fantastic, free, serverless environment for hosting Telegram bots. However, it has a major limitation: the V8 engine in GAS expects the `doPost(e)` webhook entry point to be **synchronous**, while modern bot development relies heavily on `async/await`.
 
-However, deploying modern TypeScript code to GAS requires a specific build process using Google's CLI tool called **`clasp`**. 
-
-This guide will walk you through the process from zero to a fully deployed bot.
+The **Ultra Telegram Framework (UTF)** solves this elegantly using a custom `esbuild` wrapper and a dedicated `GasApiClient`.
 
 ---
 
 ## 🛠 Prerequisites
 
-Before you start, make sure you have the following installed:
-1. **Node.js** (v16 or higher).
-2. A Google Account.
-3. [clasp](https://github.com/google/clasp) installed globally on your machine:
-```bash
-   npm install -g @google/clasp
+1. Initialize a Node.js project: `npm init -y`
+2. Install dependencies: 
+   ```bash
+   npm install ultra-tg-framework
+   npm install --save-dev esbuild @google/clasp @types/google-apps-script
 ```
+
+3. Authenticate with Google: `npx clasp login`
+4. Create a new GAS project: `npx clasp create --type webapp --title "My UTF Bot"`
 
 ---
 
-## Step 1: Create the GAS Entry Point
+## 🏗 Step 1: Write Your Bot Logic
 
-Google Apps Script does not run continuously like a Node.js server. Instead, it listens for HTTP POST requests (Webhooks) via a special global function called `doPost(e)`.
-
-Create a file named `src/index.ts` (or `main.ts`). This will be the entry point for your bot.
+Create a file named `src/bot.ts`. Here, we use the `GasApiClient` for network requests and `GasHybridStorage` for lightning-fast sessions.
 
 ```typescript
-import { Bot, GasApiClient, session, GasHybridStorage } from 'tg-framework';
+// src/bot.ts
+import { TelegramBot, GasApiClient, GasHybridStorage, SessionManager } from 'ultra-tg-framework';
 
-// 1. Initialize the bot with GAS-specific adapter
-const bot = new Bot('YOUR_TELEGRAM_TOKEN', new GasApiClient('YOUR_TELEGRAM_TOKEN'));
+// Initialize the bot with the GAS Adapter
+const client = new GasApiClient('YOUR_BOT_TOKEN');
+const bot = new TelegramBot(client);
 
-// 2. Enable the GAS Hybrid Storage to prevent data loss!
-bot.use(session({
-  storage: new GasHybridStorage()
-}));
+// (Optional) Setup Session using GAS Hybrid Storage
+// This uses CacheService for speed and PropertiesService for persistence
+const storage = new GasHybridStorage();
+bot.use(SessionManager(storage));
 
-// 3. Add your business logic
 bot.command('start', async (ctx) => {
-  await ctx.reply("Hello from Google Apps Script! 🚀");
+  await ctx.reply('Hello from Google Apps Script! ☁️');
 });
 
-// 4. Expose the doPost function globally so GAS can see it
-declare const global: any;
+bot.on('text', async (ctx) => {
+  await ctx.reply(`You said: ${ctx.text}`);
+});
 
-global.doPost = (e: any) => {
-  if (e.postData && e.postData.contents) {
+// Export the bot instance for the build script
+export { bot };
+```
+
+---
+
+## ⚙️ Step 2: The Build Script (`build.js`)
+
+Since GAS cannot run raw TypeScript or resolve `node_modules`, we must bundle the code into a single file.
+
+Create a `build.js` file in your project root. This script uses `esbuild` to inject a specialized `doPost` wrapper that satisfies Telegram's webhook requirements.
+
+```javascript
+// build.js
+import { build } from 'esbuild';
+import { existsSync, copyFileSync } from 'fs';
+
+// This code is injected as the entry point of your bundle.
+// It bridges the synchronous GAS environment with our async bot.
+const autoEntryCode = `
+import { TelegramBot, GasApiClient } from './src/index';
+
+globalThis.doPost = async (e) => {
+  try {
+    if (!e || !e.postData || !e.postData.contents) return;
     const update = JSON.parse(e.postData.contents);
-    
-    // Pass the update to the framework
-    bot.handleUpdate(update);
+
+    const Bot = new TelegramBot(new GasApiClient('token'));
+    await Bot.handleUpdate(update);
+  } catch (err) {
+    console.error("Critical Webhook Error: " + err);
   }
-  
-  // GAS requires returning an HTTP 200 OK response
-  return ContentService.createTextOutput('OK').setMimeType(ContentService.MimeType.TEXT);
 };
+`;
+
+build({
+  stdin: {
+    contents: autoEntryCode,
+    resolveDir: process.cwd(),
+    loader: 'ts',
+  },
+  bundle: true,
+  outfile: 'dist/bundle.js',
+  format: 'iife', // Immediately Invoked Function Expression
+  footer: {
+    // This connects the injected globalThis.doPost to the native GAS doPost
+    js: 'function doPost(e) { return globalThis.doPost(e); }'
+  },
+}).then(() => {
+  // Copy the manifest file to the dist folder
+  if (existsSync('appsscript.json')) {
+    copyFileSync('appsscript.json', 'dist/appsscript.json');
+  }
+  console.log('✅ GAS Bundle created in dist/bundle.js');
+}).catch(() => process.exit(1));
 ```
 
 ---
 
-## Step 2: Initialize the Clasp Project
+## 📄 Step 3: Project Manifest
 
-1. **Enable the Google Apps Script API:** Go to [https://script.google.com/home/usersettings](https://script.google.com/home/usersettings) and turn the API toggle **ON**.
-2. **Login to Clasp:**
-```bash
-clasp login
+GAS requires a manifest file to allow your script to make external HTTP requests (to the Telegram API). Create an `appsscript.json` file in your project root:
+
+```json
+{
+  "timeZone": "Europe/Kyiv",
+  "dependencies": {},
+  "exceptionLogging": "STACKDRIVER",
+  "oauthScopes": [
+    "[https://www.googleapis.com/auth/script.external_request](https://www.googleapis.com/auth/script.external_request)"
+  ],
+  "runtimeVersion": "V8",
+  "webapp": {
+    "executeAs": "USER_DEPLOYING",
+    "access": "ANYONE_ANONYMOUS"
+  }
+}
 ```
-
-
-*This will open your browser and ask you to log in to your Google Account.*
-3. **Create a new GAS Project:**
-Run this in your project root:
-```bash
-clasp create --type standalone --title "My-UTF-Bot"
-```
-
-
-*This creates a `.clasp.json` file containing your new Script ID.*
 
 ---
 
-## Step 3: Build & Push the Code
+## 🚀 Step 4: Build & Deploy
 
-GAS cannot run raw TypeScript or read node_modules directly. We must bundle everything into a single JavaScript file. UTF uses `esbuild` for blazingly fast bundling (configured in `build.js`).
+Add the following scripts to your `package.json`:
 
-1. **Build the project:**
-*(Assuming you have a build script in your package.json)*
-```bash
-npm run build
+```json
+"scripts": {
+  "build": "node build.js",
+  "deploy": "npm run build && clasp push && clasp deploy"
+}
 ```
 
+Now, run the deployment command:
 
-*This compiles your code into the `dist/` directory.*
-2. **Push the bundled code to Google:**
 ```bash
-clasp push
+npm run deploy
 ```
 
-
-*This uploads the contents of your `dist/` folder to your Google Apps Script project.*
+`clasp` will output a **Deployment ID** and a **Web App URL**. It will look something like this:
+`https://script.google.com/macros/s/AKfycbw.../exec`
 
 ---
 
-## Step 4: Deploy as a Web App
+## 🔗 Step 5: Set the Webhook
 
-Now that your code is on Google's servers, you need to expose it as a Web App to get a URL for the Telegram Webhook.
-
-1. Open your project in the browser:
-```bash
-clasp open
-```
-
-
-2. In the Google Apps Script editor, click **Deploy** (top right) -> **New Deployment**.
-3. Click the gear icon ⚙️ and select **Web App**.
-4. Set the following parameters:
-* **Description:** Initial deployment (or anything you like).
-* **Execute as:** `Me` (your email).
-* **Who has access:** `Anyone` *(This is strictly required so Telegram can send requests to it!)*
-5. Click **Deploy**.
-6. Copy the **`Web App URL`** (It ends with `/exec`).
-
----
-
-## Step 5: Set the Telegram Webhook
-
-Finally, you need to tell Telegram to send all messages to your new Google Apps Script URL.
-
-Open your browser and paste the following URL, replacing the placeholders with your actual Bot Token and the Web App URL you just copied:
+Finally, you need to tell Telegram to send updates to your new GAS Web App URL. You can do this easily by opening your browser and pasting the following URL (replace `<YOUR_BOT_TOKEN>` and `<YOUR_WEBAPP_URL>`):
 
 ```text
-https://api.telegram.org/bot<YOUR_TELEGRAM_TOKEN>/setWebhook?url=<YOUR_WEB_APP_URL>
+[https://api.telegram.org/bot](https://api.telegram.org/bot)<YOUR_BOT_TOKEN>/setWebhook?url=<YOUR_WEBAPP_URL>
 ```
 
-**Success!** You should see a JSON response saying `"Webhook was set"`.
-Open Telegram, send `/start` to your bot, and watch it reply from Google's servers! 🎉
+If successful, you will see:
 
----
+```json
+{
+  "ok": true,
+  "result": true,
+  "description": "Webhook was set"
+}
+```
 
-## 💡 Pro Tips for GAS Developers
-
-* **Updating your bot:** Every time you change your code, you must run `npm run build` and `clasp push`. To see the changes live, you must go to **Manage Deployments** in the GAS editor, edit your Web App, and select **New Version**.
-* **Quotas:** Google restricts `UrlFetchApp` calls to 20,000 per day. For most starter/medium bots, this is more than enough!
-* **Hybrid Storage:** Always use `GasHybridStorage`. Relying solely on `CacheService` will result in randomly dropped sessions, breaking your `WizardScene` flows.
+🎉 **Congratulations! Your UTF bot is now running natively and serverless on Google Apps Script!**
