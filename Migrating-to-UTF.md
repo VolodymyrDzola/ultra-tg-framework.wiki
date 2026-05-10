@@ -159,7 +159,6 @@ globalThis.doPost = (e) => {
   } catch (err) {
     console.error(err);
   }
-  return ContentService.createTextOutput('OK');
 };
 ```
 
