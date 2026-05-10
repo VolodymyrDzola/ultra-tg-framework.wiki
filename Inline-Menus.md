@@ -1,118 +1,200 @@
-# 🔘 InlineMenu: Interactive UI for Telegram Bots
+# 🔘 Inline Menus
 
-While the standard `InlineKeyboard` allows you to send static buttons, building complex, interactive interfaces (like settings panels, shopping carts, or multi-level navigation) using raw Telegram API requires manually managing dozens of `callback_query` strings.
-
-The **Ultra Telegram Framework (UTF)** solves this with `InlineMenu` — a powerful, state-aware abstraction built directly into the core. 
-
-## 🎯 Why use InlineMenu?
-* **Automatic Routing:** No need to manually write `bot.callbackQuery(...)` and match regular expressions for every single button.
-* **Dynamic Rendering:** Buttons can change their text or visibility on the fly based on the user's state (e.g., `ctx.session`).
-* **Built-in Navigation:** Easily create sub-menus with automatic "Back" buttons.
-* **Auto-Answer:** The framework automatically answers the callback query to remove the loading spinner when a button is pressed.
+Managing complex inline keyboards with raw `callback_data` strings quickly becomes unmaintainable as your bot grows. The Ultra Telegram Framework (UTF) introduces `InlineMenu` — a **page-based, declarative menu system** that handles state, navigation, and message editing automatically.
 
 ---
 
-## 🚀 Basic Usage
+## 🎯 Why Use InlineMenu?
 
-Creating a working menu involves three simple steps:
-1. Define the menu structure.
-2. Register it in the bot's middleware chain.
-3. Send it to the user.
+| Feature | Manual Approach | `InlineMenu` |
+| :--- | :--- | :--- |
+| **Button Routing** | Manual `bot.action('some_id', ...)` for each button. | Automatic — the menu middleware intercepts its own callback queries. |
+| **Message Updates** | You must call `editMessageText` manually and track the message. | Automatic — `ctx.menu.setPage('id')` updates the message in place. |
+| **Navigation** | You build and parse `callback_data` strings yourself. | Automatic — the `keyboard.menu()` helper generates navigation data. |
+| **Back Buttons** | Manual state tracking and routing. | Built-in — set `{ back: 'parentPageId' }` in page options. |
+| **Loading Spinner** | You must call `answerCallbackQuery` yourself. | Automatic — `setPage()` answers the callback query internally. |
+
+---
+
+## 🚀 Basic Example
+
+Creating a working menu involves three steps: define the menu, register it as middleware, and trigger it.
 
 ```typescript
-import { Bot, InlineMenu } from 'tg-framework';
+import { InlineMenu, InlineKeyboard, TelegramBot, NodeApiClient } from 'ultra-tg-framework';
 
-// 1. Create a menu instance with a unique ID
-const mainMenu = new InlineMenu('main-menu-id')
-  .text('📢 Subscribe', async (ctx) => {
-    // This handler runs exactly when THIS button is clicked!
-    await ctx.reply("You are now subscribed!");
-  })
-  .row() // Start a new row of buttons
-  .url('🌐 Visit Website', '[https://example.com](https://example.com)');
+const bot = new TelegramBot(new NodeApiClient('TOKEN'));
 
-const bot = new Bot('TOKEN', client);
+// 1. Create a menu with a unique ID
+const menu = new InlineMenu('settings');
 
-// 2. Register the menu as middleware (CRITICAL)
-// This allows the menu to intercept its own callback queries
-bot.use(mainMenu.middleware());
+// 2. Define a page
+menu.page('main', (ctx) => ({
+  text: '⚙️ Bot Settings:',
+  keyboard: new InlineKeyboard()
+    .text('🔔 Notifications', 'toggle_notify')
+    .row()
+    .text('🌍 Language', 'change_lang')
+}));
 
-// 3. Send the menu
-bot.command('menu', async (ctx) => {
-  await ctx.reply("Please choose an option:", {
-    reply_markup: mainMenu
-  });
+// 3. Define button actions
+menu.action('toggle_notify', async (ctx) => {
+  await ctx.answerCbQuery('Notifications toggled!');
+  // Re-render the current page to reflect changes
+  await ctx.menu?.setPage('main');
 });
 
+// 4. Register the menu middleware
+bot.use(menu.middleware());
+
+// 5. Show the menu via a command
+bot.command('settings', async (ctx) => {
+  await ctx.menu?.setPage('main');
+});
 ```
 
 ---
 
-## 🔄 Dynamic Buttons (State-Aware)
+## 📄 Pages
 
-One of the best features of `InlineMenu` is its ability to render dynamically. You can pass a **function** instead of a static string for the button text. The menu will evaluate this function every time it is displayed.
+A **page** is a combination of text content and an `InlineKeyboard`. Pages are defined using the `.page()` method on the `InlineMenu` instance.
 
-This pairs perfectly with UTF's session system:
+### `.page(id, renderer, options?)`
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | Unique identifier for the page within this menu. |
+| `renderer` | `(ctx) => { text, keyboard }` | A function that returns the page content. Can be async. |
+| `options` | `MenuPageOptions` | Optional settings like back button configuration. |
+
+The renderer function receives the current `Context`, so you can build **dynamic, state-aware** pages:
 
 ```typescript
-const settingsMenu = new InlineMenu('settings-menu')
-  .text(
-    // The text dynamically reads from the session
-    (ctx) => ctx.session.notifications ? '🔔 Notifications: ON' : '🔕 Notifications: OFF',
-    
-    // The handler toggles the state
-    async (ctx) => {
-      ctx.session.notifications = !ctx.session.notifications;
-      
-      // Tell the menu to re-render itself to show the new text!
-      await ctx.menu.update(); 
-    }
-  );
+menu.page('profile', async (ctx) => {
+  const name = ctx.session?.name || 'Unknown';
+  const lang = ctx.session?.language || 'English';
 
+  return {
+    text: `👤 Your Profile:\n\nName: ${name}\nLanguage: ${lang}`,
+    keyboard: new InlineKeyboard()
+      .text('✏️ Edit Name', 'edit_name')
+      .row()
+      .text('🌍 Change Language', 'change_language')
+  };
+});
 ```
 
 ---
 
-## 🗂️ Multi-Level Menus (Submenus)
+## 🗂️ Multi-Page Navigation
 
-You can easily link menus together to create deep navigation trees without getting lost in callback data logic.
+One of the most powerful features of `InlineMenu` is seamless navigation between pages. Use the `InlineKeyboard.menu()` method to create navigation buttons, and the framework handles the rest.
+
+### Navigation Buttons
+
+The `keyboard.menu(text, menuId, pageId)` method creates a button that, when pressed, automatically navigates to the specified page:
 
 ```typescript
-// 1. Create the child menu
-const languageMenu = new InlineMenu('lang-menu')
-  .text('🇬🇧 English', (ctx) => ctx.reply("Language set to English!"))
-  .text('🇺🇦 Українська', (ctx) => ctx.reply("Мову змінено на українську!"))
-  .row()
-  .back('🔙 Back to Main'); // Built-in helper to return to the parent menu
+const menu = new InlineMenu('shop');
 
-// 2. Create the parent menu
-const mainMenu = new InlineMenu('main-menu')
-  .text('⚙️ Settings', (ctx) => ctx.reply("Settings clicked!"))
-  .row()
-  .submenu('🌍 Change Language', languageMenu); // Link to the child menu
+// Main catalog page
+menu.page('catalog', (ctx) => ({
+  text: '🛒 Product Catalog:',
+  keyboard: new InlineKeyboard()
+    .menu('📱 Electronics', 'shop', 'electronics')
+    .row()
+    .menu('👕 Clothing', 'shop', 'clothing')
+}));
 
-// 3. Register BOTH menus
-bot.use(mainMenu.middleware());
-bot.use(languageMenu.middleware());
+// Electronics sub-page
+menu.page('electronics', (ctx) => ({
+  text: '📱 Electronics:',
+  keyboard: new InlineKeyboard()
+    .text('iPhone 16 - $999', 'buy_iphone')
+    .row()
+    .text('MacBook Pro - $2499', 'buy_macbook')
+}), { back: 'catalog' }); // ← Automatic "⬅️ Back" button to 'catalog'
 
+// Clothing sub-page
+menu.page('clothing', (ctx) => ({
+  text: '👕 Clothing:',
+  keyboard: new InlineKeyboard()
+    .text('T-Shirt - $25', 'buy_tshirt')
+}), { back: 'catalog', backText: '⬅️ Return to catalog' });
+```
+
+### Automatic Back Button
+
+When you set the `back` option on a page, the framework automatically appends a "⬅️ Back" button at the bottom of the keyboard. You can customize the text with `backText`.
+
+```typescript
+menu.page('details', renderer, {
+  back: 'main',                  // Page ID to navigate back to
+  backText: '← Return to Menu'  // Custom button text (default: "⬅️ Back")
+});
 ```
 
 ---
 
-## 🛠️ Menu Context Helpers (`ctx.menu`)
+## 🎮 Button Actions
 
-When a user interacts with a menu, UTF injects a special `ctx.menu` object into the context, providing helpful methods to manipulate the UI:
+Use `.action(pattern, handler)` (inherited from `Composer`) to define handlers for button presses. This works with exact strings or RegExp patterns:
 
-* `ctx.menu.update()`: Re-renders the current menu (useful if you changed a variable and want the button text to update instantly).
-* `ctx.menu.nav('menu-id')`: Programmatically navigate to another menu without requiring the user to press a specific submenu button.
-* `ctx.menu.close()`: Removes the inline keyboard from the message entirely.
-* `ctx.menu.back()`: Programmatically triggers the "back" action to return to the parent menu.
+```typescript
+// Exact match
+menu.action('buy_iphone', async (ctx) => {
+  await ctx.answerCbQuery('Added to cart!');
+  await ctx.menu?.setPage('cart');
+});
+
+// RegExp match — extract dynamic data
+menu.action(/^buy_(.+)$/, async (ctx) => {
+  const productId = ctx.callbackQuery?.data?.match(/^buy_(.+)$/)?.[1];
+  await ctx.answerCbQuery(`Added ${productId} to cart!`);
+});
+```
+
+---
+
+## 🔧 The `ctx.menu` API
+
+When the menu middleware is active, UTF injects a `ctx.menu` (`InlineMenuManager`) object into the context:
+
+| Method | Description |
+| :--- | :--- |
+| `ctx.menu.setPage(pageId)` | Navigate to a page. If triggered by a button press, it edits the existing message. If triggered by a command, it sends a new message. Automatically answers the callback query. |
+| `ctx.menu.url(pageId)` | Returns the raw `callback_data` string for a page (e.g., `menu:settings:main`). Useful for advanced custom routing. |
+
+### Smart Behavior of `setPage()`
+
+`setPage()` is context-aware:
+- **From a callback query** (inline button press): It calls `editMessage()` + `answerCbQuery()` simultaneously. This updates the existing message in place and removes the loading spinner.
+- **From a command** (no callback query): It calls `ctx.reply()` to send a new message with the menu.
 
 ---
 
 ## 💡 Best Practices
 
-* **Keep IDs Unique:** Every `InlineMenu` must have a completely unique ID string. This is how the framework knows which menu to route the click to.
-* **Global Middleware:** Always register your menus globally using `bot.use(menu.middleware())` *before* your fallback handlers, so they can successfully intercept the callback queries.
+### 1. Keep Menu IDs Unique
+Every `InlineMenu` must have a completely unique ID string. This is how the framework knows which menu should handle which callback query. If two menus share the same ID, routing will break.
 
+### 2. Register Middleware Early
+Always register `menu.middleware()` via `bot.use()` **before** your fallback handlers. Otherwise, the menu won't be able to intercept its callback queries.
+
+```typescript
+// ✅ Correct order
+bot.use(menu.middleware());
+bot.on('callback_query', async (ctx) => {
+  // Fallback for non-menu callbacks
+});
+
+// ❌ Wrong — the fallback handler catches everything first
+bot.on('callback_query', async (ctx) => { /* ... */ });
+bot.use(menu.middleware()); // Too late!
 ```
+
+### 3. Always Answer Callback Queries
+If you define a custom `.action()` handler, remember to call `ctx.answerCbQuery()` to dismiss the loading spinner on the button. `setPage()` does this automatically, but manual action handlers need it explicitly.
+
+### 4. Combine with Sessions
+For dynamic menus that change based on user state, combine `InlineMenu` with the [[Sessions & Storage|Sessions-and-Storage]] system. The renderer function has full access to `ctx.session`.
