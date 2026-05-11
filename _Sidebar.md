@@ -7,7 +7,8 @@
 * [Deploy to Cloudflare](Edge-Computing)
 
 ### 🧠 Framework Deep Dive
-* [Core & Context](Core-and-Context)
+* [Core](Core)
+* [Context](Context)
 * [Sessions & Storage](Sessions-and-Storage)
 * [Middleware & Routing](Middleware-and-Routing)
 * [Error Handling](Error-Handling)
