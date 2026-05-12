@@ -75,16 +75,25 @@ Deploy your bot for free on Google's infrastructure:
 ```typescript
 import { TelegramBot, GasApiClient } from 'ultra-tg-framework';
 
-const bot = new TelegramBot(new GasApiClient('YOUR_BOT_TOKEN'));
+// 1. Initialize the bot with a token from Script Properties (Secure)
+const token = PropertiesService.getScriptProperties().getProperty('BOT_TOKEN');
+const bot = new TelegramBot(new GasApiClient(token!));
 
+// 2. Setup your handlers
 bot.command('start', async (ctx) => {
   await ctx.reply('Hello from Google Apps Script! ☁️');
 });
 
-globalThis.doPost = (e: any) => {
-  if (e?.postData?.contents) {
-    const update = JSON.parse(e.postData.contents);
-    bot.handleUpdate(update);
+// 3. Main entry point for Google Webhook
+// Note: We use globalThis to make the function accessible to GAS
+globalThis.doPost = async (e: GoogleAppsScript.Events.DoPost) => {
+  try {
+    if (e?.postData?.contents) {
+      const update = JSON.parse(e.postData.contents);
+      await bot.handleUpdate(update);
+    }
+  } catch (err) {
+    console.error("Webhook Error: " + err);
   }
   return ContentService.createTextOutput('OK');
 };
