@@ -53,19 +53,32 @@ The fastest way to get started. No server setup required.
 ```typescript
 import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
 
-const bot = new TelegramBot(new NodeApiClient('YOUR_BOT_TOKEN'));
+// 1. Initialize with environment variable (Best practice for Node.js)
+const token = process.env.BOT_TOKEN;
+if (!token) {
+  throw new Error('BOT_TOKEN is not defined in your environment variables');
+}
 
+const bot = new TelegramBot(new NodeApiClient(token));
+
+// 2. Setup handlers
 bot.command('start', async (ctx) => {
   await ctx.reply('Hello! I am an Ultra Telegram Framework bot 🚀');
 });
 
 bot.on('text', async (ctx) => {
+  // Thanks to your "NarrowedContext", ctx.text is type-safe here!
   await ctx.reply(`You said: ${ctx.text}`);
 });
 
+// 3. Launch polling
 bot.launch()
-  .then(() => console.log('Bot is running...'))
+  .then(() => console.log('🚀 Bot is running in Polling mode...'))
   .catch(console.error);
+
+// 4. Enable graceful stop
+process.once('SIGINT', () => bot.stop());
+process.once('SIGTERM', () => bot.stop());
 ```
 
 ### Example 2: Google Apps Script (Webhook)
@@ -107,19 +120,26 @@ Global low-latency deployment:
 import { TelegramBot, WebApiClient } from 'ultra-tg-framework';
 
 export default {
-  async fetch(request: Request, env: any, ctx: ExecutionContext) {
+  async fetch(request: Request, env: any, executionCtx: ExecutionContext) {
     if (request.method !== 'POST') {
-      return new Response('Bot is running ⚡');
+      return new Response('Ultra Telegram Bot is running ⚡');
     }
 
-    const update = await request.json();
+    // 1. Initialize with environment variable
     const bot = new TelegramBot(new WebApiClient(env.BOT_TOKEN));
 
+    // 2. Setup handlers (context here is Telegram Context)
     bot.command('start', async (ctx) => {
       await ctx.reply('Hello from the Edge! 🌍⚡');
     });
 
-    ctx.waitUntil(bot.handleUpdate(update));
+    // 3. Parse update
+    const update = await request.json();
+
+    // 4. Critical for Workers: use waitUntil so the worker doesn't kill 
+    // the process before the bot finishes its job.
+    executionCtx.waitUntil(bot.handleUpdate(update));
+
     return new Response('OK');
   }
 };
