@@ -70,13 +70,13 @@ bot.on('text', async (ctx) => {
 UTF ships with storage adapters optimized for each platform:
 
 ```typescript
-import { session, MemoryStorage, GasHybridStorage } from 'ultra-tg-framework';
+import { SessionManager, MemoryStorage, GasHybridStorage } from 'ultra-tg-framework';
 
 // Node.js (local dev)
-bot.use(session({ storage: new MemoryStorage() }));
+bot.use(SessionManager({ storage: new MemoryStorage() }));
 
 // Google Apps Script (production)
-bot.use(session({ storage: new GasHybridStorage() }));
+bot.use(SessionManager({ storage: new GasHybridStorage() }));
 ```
 
 **Migration note:** No plugin installation required. Sessions, scenes, and menus are all built into the core.
@@ -151,11 +151,11 @@ bot.command('settings', async (ctx) => {
 If deploying to GAS, your `doPost(e)` must be set up to pass updates to the bot:
 
 ```typescript
-globalThis.doPost = (e) => {
+globalThis.doPost = async (e) => {
   try {
     if (!e?.postData?.contents) return;
     const update = JSON.parse(e.postData.contents);
-    bot.handleUpdate(update);
+    await bot.handleUpdate(update);
   } catch (err) {
     console.error(err);
   }
