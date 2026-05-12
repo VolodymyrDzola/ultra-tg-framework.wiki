@@ -113,34 +113,43 @@ globalThis.doPost = async (e: GoogleAppsScript.Events.DoPost) => {
 ```
 
 ### Example 3: Cloudflare Workers (Edge)
-
-Global low-latency deployment:
+Deploy your bot to 300+ data centers globally with ultra-low latency.
+Perfect for high-performance bots Global low-latency deployment:
 
 ```typescript
 import { TelegramBot, WebApiClient } from 'ultra-tg-framework';
 
 export default {
+  /**
+   * Cloudflare Workers entry point
+   * @param request The incoming HTTP request from Telegram
+   * @param env Environment variables (defined in wrangler.toml or dashboard)
+   * @param executionCtx Cloudflare execution context
+   */
   async fetch(request: Request, env: any, executionCtx: ExecutionContext) {
     if (request.method !== 'POST') {
-      return new Response('Ultra Telegram Bot is running ⚡');
+      return new Response('Ultra TG Framework is running on the Edge! ⚡');
     }
 
-    // 1. Initialize with environment variable
+    // 1. Initialize the bot with Web-compatible API client
     const bot = new TelegramBot(new WebApiClient(env.BOT_TOKEN));
 
-    // 2. Setup handlers (context here is Telegram Context)
+    // 2. Setup your logic
     bot.command('start', async (ctx) => {
-      await ctx.reply('Hello from the Edge! 🌍⚡');
+      await ctx.reply('Hello from the Cloudflare Edge! 🌍⚡');
     });
 
-    // 3. Parse update
-    const update = await request.json();
+    try {
+      const update = await request.json();
 
-    // 4. Critical for Workers: use waitUntil so the worker doesn't kill 
-    // the process before the bot finishes its job.
-    executionCtx.waitUntil(bot.handleUpdate(update));
+      // 3. IMPORTANT: Cloudflare Workers kill the process once a Response is sent.
+      // Use executionCtx.waitUntil to ensure the bot finishes handling the update.
+      executionCtx.waitUntil(bot.handleUpdate(update));
 
-    return new Response('OK');
+      return new Response('OK', { status: 200 });
+    } catch (err) {
+      return new Response('Invalid JSON', { status: 400 });
+    }
   }
 };
 ```
