@@ -65,7 +65,7 @@ All reply methods automatically resolve the target `chat_id` and include `reply_
 | `ctx.replyWithVideo(video, options?)` | `Promise<Message>` | Send a video. |
 | `ctx.replyWithDocument(doc, options?)` | `Promise<Message>` | Send a document/file. |
 | `ctx.replyWithLivePhoto(photo, livePhoto, options?)` | `Promise<Message>` | Send a Live Photo (Bot API 10.0). |
-| `ctx.replyWithPoll(question, options, extra?)` | `Promise<Message>` | Send a poll or quiz. Options can be plain strings or `InputPollOption` objects. |
+| `ctx.replyWithPoll(question, pollOptions, options?)` | `Promise<Message>` | Send a poll or quiz. `pollOptions` can be plain strings or `InputPollOption` objects. |
 | `ctx.replyWithMediaGroup(media, options?)` | `Promise<Message[]>` | Send an album (photos, videos, audio, documents). |
 | `ctx.replyWithPaidMedia(starCount, media, options?)` | `Promise<Message>` | Send media payable via Telegram Stars ⭐️. |
 | `ctx.replyWithDraft(draftId, options?)` | `Promise<boolean>` | Stream a temporary draft message (AI-style). Lives for 30 seconds. |

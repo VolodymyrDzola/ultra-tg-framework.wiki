@@ -73,12 +73,12 @@ npm run dev
 For local development, use `MemoryStorage` instead of GAS-specific storages:
 
 ```typescript
-import { TelegramBot, NodeApiClient, session, MemoryStorage } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage } from 'ultra-tg-framework';
 
 const bot = new TelegramBot(new NodeApiClient('TOKEN'));
 
 // MemoryStorage — fast, in-RAM, resets on restart (perfect for dev)
-bot.use(session({
+bot.use(sessionManager({
   storage: new MemoryStorage(),
   initial: () => ({ counter: 0 })
 }));
@@ -185,7 +185,7 @@ The ideal development setup uses **Polling locally** and **Webhooks in productio
 src/
 ├── bot.ts          # Shared bot logic (commands, scenes, menus)
 ├── dev.ts          # Local entry point (Polling + MemoryStorage)
-├── gas-entry.ts    # GAS entry point (Webhook + GasHybridStorage)
+├── index.ts        # GAS entry point (Webhook + GasHybridStorage)
 └── edge-entry.ts   # Edge entry point (Webhook + KV Storage)
 ```
 
@@ -206,32 +206,30 @@ export function setupBot(bot: TelegramBot) {
 
 **`src/dev.ts`** — Local development:
 ```typescript
-import { TelegramBot, NodeApiClient, session, MemoryStorage } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage } from 'ultra-tg-framework';
 import { setupBot } from './bot';
 
 const bot = new TelegramBot(new NodeApiClient('TOKEN'));
-bot.use(session({ storage: new MemoryStorage() }));
+bot.use(sessionManager({ storage: new MemoryStorage() }));
 
 setupBot(bot);
 
 bot.launch().then(() => console.log('Dev bot running via Polling'));
 ```
 
-**`src/gas-entry.ts`** — Production GAS:
+**`src/index.ts`** — Production GAS (built with `utf-build`):
 ```typescript
-import { TelegramBot, GasApiClient, session, GasHybridStorage } from 'ultra-tg-framework';
+import { TelegramBot, GasApiClient, sessionManager, GasHybridStorage } from 'ultra-tg-framework';
 import { setupBot } from './bot';
 
-const bot = new TelegramBot(new GasApiClient('TOKEN'));
-bot.use(session({ storage: new GasHybridStorage() }));
+// GasApiClient will auto-fetch the token from PropertiesService
+const bot = new TelegramBot(new GasApiClient());
+bot.use(sessionManager({ storage: new GasHybridStorage() }));
 
 setupBot(bot);
 
-globalThis.doPost = (e: any) => {
-  const update = JSON.parse(e.postData.contents);
-  bot.handleUpdate(update);
-  return ContentService.createTextOutput('OK');
-};
+// No need to write globalThis.doPost! 
+// Just run `npx utf-build src/index.ts` and the CLI handles the webhook boilerplate.
 ```
 
 **Zero changes to your business logic!** Only the adapter and storage differ.

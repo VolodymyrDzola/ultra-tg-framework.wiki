@@ -8,10 +8,10 @@ The Ultra Telegram Framework (UTF) provides a robust, fully-typed session system
 
 ## 🚀 How Sessions Work
 
-To enable sessions, register the `session()` middleware and provide a storage engine. UTF automatically injects a `ctx.session` object into your context, loads data before your handlers run, and saves it after they finish.
+To enable sessions, register the `sessionManager()` middleware and provide a storage engine. UTF automatically injects a `ctx.session` object into your context, loads data before your handlers run, and saves it after they finish.
 
 ```typescript
-import { TelegramBot, NodeApiClient, session, MemoryStorage } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage } from 'ultra-tg-framework';
 import { Context } from 'ultra-tg-framework';
 
 // 1. Define your session data shape
@@ -25,7 +25,7 @@ interface MyContext extends Context {
 const bot = new TelegramBot<MyContext>(new NodeApiClient('TOKEN'));
 
 // 2. Register the session middleware with a storage backend
-bot.use(session({
+bot.use(sessionManager({
   initial: () => ({ counter: 0 }),  // Default state for new users
   storage: new MemoryStorage()       // Storage engine
 }));
@@ -53,9 +53,9 @@ bot.command('count', async (ctx) => {
 Stores session data in a JavaScript `Map` in RAM. Extremely fast, but **volatile** — all data is lost when the process restarts.
 
 ```typescript
-import { session, MemoryStorage } from 'ultra-tg-framework';
+import { sessionManager, MemoryStorage } from 'ultra-tg-framework';
 
-bot.use(session({ storage: new MemoryStorage() }));
+bot.use(sessionManager({ storage: new MemoryStorage() }));
 ```
 
 **Best for:** Local development, simple polling bots, or stateless Edge workers where you only need session data within a single request lifecycle.
@@ -67,9 +67,9 @@ bot.use(session({ storage: new MemoryStorage() }));
 Uses Google's `PropertiesService` for reliable, persistent key-value storage. Data survives script restarts and is available across all executions.
 
 ```typescript
-import { session, PropertiesStorage } from 'ultra-tg-framework';
+import { sessionManager, PropertiesStorage } from 'ultra-tg-framework';
 
-bot.use(session({
+bot.use(sessionManager({
   storage: new PropertiesStorage()
 }));
 ```
@@ -86,9 +86,9 @@ bot.use(session({
 Uses Google's `CacheService` for blazing-fast reads and writes. However, data can be evicted at any time and has a maximum TTL of 6 hours (21,600 seconds).
 
 ```typescript
-import { session, CacheStorage } from 'ultra-tg-framework';
+import { sessionManager, CacheStorage } from 'ultra-tg-framework';
 
-bot.use(session({
+bot.use(sessionManager({
   storage: new CacheStorage()
 }));
 ```
@@ -105,9 +105,9 @@ bot.use(session({
 This is UTF's exclusive solution for the GAS platform. It elegantly combines both Google services under the hood:
 
 ```typescript
-import { session, GasHybridStorage } from 'ultra-tg-framework';
+import { sessionManager, GasHybridStorage } from 'ultra-tg-framework';
 
-bot.use(session({
+bot.use(sessionManager({
   storage: new GasHybridStorage()
 }));
 ```
@@ -182,7 +182,7 @@ export class RedisStorage<T> implements Storage<T> {
 Then swap it in:
 
 ```typescript
-bot.use(session({ storage: new RedisStorage(redisClient) }));
+bot.use(sessionManager({ storage: new RedisStorage(redisClient) }));
 ```
 
 **Zero changes to your bot logic, scenes, or menus are required.**
@@ -198,7 +198,7 @@ By default, sessions are keyed by `chatId:userId`. This means:
 You can customize the key generation logic:
 
 ```typescript
-bot.use(session({
+bot.use(sessionManager({
   storage: new MemoryStorage(),
   // Key by user only (shared across all chats)
   getSessionKey: (ctx) => ctx.from?.id?.toString()
@@ -212,14 +212,14 @@ bot.use(session({
 When using `WizardScene`, the scene's internal state (current step index and `ctx.scene.state`) is stored inside the session under a special `__scene` key. When `ctx.scene.leave()` is called, this data is automatically cleaned up.
 
 > [!IMPORTANT]
-> The `session()` middleware **must** be registered **before** the `Stage` middleware. Otherwise, scenes will not have access to session data and will fail silently.
+> The `sessionManager()` middleware **must** be registered **before** the `Stage` middleware. Otherwise, scenes will not have access to session data and will fail silently.
 
 ```typescript
 // ✅ Correct order
-bot.use(session({ storage: new MemoryStorage() }));
+bot.use(sessionManager({ storage: new MemoryStorage() }));
 bot.use(stage.middleware());
 
 // ❌ Wrong order — scenes will not work!
 bot.use(stage.middleware());
-bot.use(session({ storage: new MemoryStorage() }));
+bot.use(sessionManager({ storage: new MemoryStorage() }));
 ```

@@ -88,13 +88,13 @@ export const registrationScene = new WizardScene<SceneContext>(
 Scenes live inside a `Stage`. The Stage acts as a global middleware that intercepts updates and routes them to the active scene.
 
 ```typescript
-import { TelegramBot, NodeApiClient, session, MemoryStorage, Stage } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage, Stage } from 'ultra-tg-framework';
 import { registrationScene } from './scenes';
 
 const bot = new TelegramBot(new NodeApiClient('TOKEN'));
 
 // 1. Sessions MUST be registered first
-bot.use(session({
+bot.use(sessionManager({
   storage: new MemoryStorage(),
   initial: () => ({})
 }));

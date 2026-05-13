@@ -39,103 +39,42 @@ This creates a `.clasp.json` file with your Script ID.
 
 ## 🏗 Step 1: Write Your Bot Logic
 
-Create `src/bot.ts`. Use the `GasApiClient` adapter and `GasHybridStorage` for reliable sessions:
+With UTF, you don't need to worry about complex serverless configurations. Just write your bot normally in `src/index.ts`. 
+
+The framework's built-in bundler (`utf-build`) will automatically intercept your bot instance and wrap it for Google Apps Script deployment!
 
 ```typescript
-// src/bot.ts
-import { TelegramBot, GasApiClient } from 'ultra-tg-framework';
-import { session, GasHybridStorage } from 'ultra-tg-framework';
+// src/index.ts
+import { TelegramBot, GasApiClient, SessionManager, GasHybridStorage } from 'ultra-tg-framework';
 
-const TOKEN = 'YOUR_BOT_TOKEN';
-
-const client = new GasApiClient(TOKEN);
-const bot = new TelegramBot(client);
+// You don't even need to pass a token! 
+// GasApiClient will automatically fetch it from PropertiesService at runtime.
+const myBot = new TelegramBot(new GasApiClient());
 
 // Enable sessions with Hybrid Storage (CacheService + PropertiesService)
-bot.use(session({
+myBot.use(sessionManager({
+  initial: () => ({}),
   storage: new GasHybridStorage()
 }));
 
-// Add your bot logic
-bot.command('start', async (ctx) => {
+myBot.command('start', async (ctx) => {
   await ctx.reply('Hello from Google Apps Script! ☁️');
 });
 
-bot.command('sheets', async (ctx) => {
+myBot.command('sheets', async (ctx) => {
   // Direct access to Google Sheets!
   const sheet = SpreadsheetApp.openById('YOUR_SHEET_ID').getActiveSheet();
   const rowCount = sheet.getLastRow();
   await ctx.reply(`Your spreadsheet has ${rowCount} rows.`);
 });
-
-bot.on('text', async (ctx) => {
-  await ctx.reply(`You said: ${ctx.text}`);
-});
-
-export { bot };
 ```
+
+> [!TIP]
+> You can structure your code however you like. As long as you create a `TelegramBot` instance, the `utf-build` tool will find it and configure it for GAS automatically.
 
 ---
 
-## ⚙️ Step 2: The Build Script (`build.js`)
-
-GAS cannot run raw TypeScript or resolve `node_modules`. We use `esbuild` to bundle everything into a single IIFE file.
-
-Create `build.js` in your project root:
-
-```javascript
-// build.js
-import { build } from 'esbuild';
-import { existsSync, copyFileSync } from 'fs';
-
-const TOKEN = 'YOUR_BOT_TOKEN'; // Replace with your actual token
-
-// This code is injected as the entry point of your bundle.
-// It creates the bot instance and wires up the GAS doPost handler.
-const autoEntryCode = `
-import { TelegramBot, GasApiClient } from './src/index';
-
-globalThis.doPost = async (e) => {
-  try {
-    if (!e || !e.postData || !e.postData.contents) return;
-    const update = JSON.parse(e.postData.contents);
-
-    const Bot = new TelegramBot(new GasApiClient('${TOKEN}'));
-    await Bot.handleUpdate(update);
-  } catch (err) {
-    console.error("Critical Webhook Error: " + err);
-  }
-};
-`;
-
-build({
-  stdin: {
-    contents: autoEntryCode,
-    resolveDir: process.cwd(),
-    loader: 'ts',
-  },
-  bundle: true,
-  outfile: 'dist/bundle.js',
-  format: 'iife',  // Immediately Invoked Function Expression — required for GAS
-  footer: {
-    // This bridges globalThis.doPost to the native GAS doPost function
-    js: 'function doPost(e) { return globalThis.doPost(e); }'
-  },
-}).then(() => {
-  // Copy the GAS manifest file to dist/
-  if (existsSync('src/appsscript.json')) {
-    copyFileSync('src/appsscript.json', 'dist/appsscript.json');
-  }
-  console.log('✅ GAS bundle created in dist/bundle.js');
-}).catch(() => process.exit(1));
-```
-
-> [!IMPORTANT]
-> The `footer` option is critical. GAS expects a top-level `function doPost(e)` declaration. The IIFE encapsulation hides `globalThis.doPost`, so the footer re-exports it as a native function.
-
----
-
-## 📄 Step 3: GAS Manifest (`appsscript.json`)
+## 📄 Step 2: GAS Manifest (`appsscript.json`)
 
 GAS needs a manifest file to allow external HTTP requests (to the Telegram API). Create `src/appsscript.json`:
 
@@ -160,7 +99,7 @@ GAS needs a manifest file to allow external HTTP requests (to the Telegram API).
 
 ---
 
-## 📁 Step 4: Configure Clasp
+## 📁 Step 3: Configure Clasp
 
 Update your `.clasp.json` to point to the `dist/` folder (where the bundled output goes):
 
@@ -173,13 +112,13 @@ Update your `.clasp.json` to point to the `dist/` folder (where the bundled outp
 
 ---
 
-## 🚀 Step 5: Build & Deploy
+## 🚀 Step 4: Build & Deploy
 
-Add these scripts to your `package.json`:
+Add the `utf-build` script to your `package.json`:
 
 ```json
 "scripts": {
-  "build": "node build.js",
+  "build": "utf-build src/index.ts",
   "push": "npm run build && clasp push",
   "deploy": "npm run push && clasp deploy -d 'Production'"
 }
@@ -198,7 +137,7 @@ https://script.google.com/macros/s/AKfycbw.../exec
 
 ---
 
-## 🔗 Step 6: Set the Telegram Webhook
+## 🔗 Step 5: Set the Telegram Webhook
 
 Tell Telegram to send all updates to your GAS Web App URL. Open your browser and paste:
 

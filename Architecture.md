@@ -65,7 +65,7 @@ The `raw` property returns a `Proxy` object that dynamically intercepts method c
 | Adapter | Runtime | Transport | Special Features |
 | :--- | :--- | :--- | :--- |
 | **`NodeApiClient`** | Node.js 18+ | Native `fetch` | **Webhook Reply optimization** — can intercept the first API call and return it directly as the HTTP response body, saving a round-trip. Automatic `Blob`/`Buffer` detection for file uploads via `FormData`. |
-| **`GasApiClient`** | Google Apps Script | `UrlFetchApp` | Uses Google's synchronous HTTP client. Detects `GoogleAppsScript.Base.Blob` objects for native GAS file uploads. `muteHttpExceptions: true` for controlled error handling. |
+| **`GasApiClient`** | Google Apps Script | `UrlFetchApp` | Uses Google's synchronous HTTP client. Detects `GoogleAppsScript.Base.Blob` objects for native GAS file uploads. Automatically fetches `BOT_TOKEN` from `PropertiesService`. `muteHttpExceptions: true` for controlled error handling. |
 | **`WebApiClient`** | Cloudflare Workers, Deno, Bun, Vercel Edge | Standard Web `fetch` | Universal adapter using the Web Fetch API. Automatic `Blob`/`Buffer` → `FormData` conversion for multipart file uploads. |
 
 #### File Upload Detection
@@ -120,11 +120,11 @@ class Context {
   get isMessageAccessible(): boolean;
 
   // 40+ helper methods
-  reply(text, options?): Promise<Message>;
-  editMessage(text, options?): Promise<Message | boolean>;
+  reply(text: string, options?): Promise<Message>;
+  editMessage(text: string, options?): Promise<Message | boolean>;
   deleteMessage(): Promise<boolean>;
-  answerCbQuery(params?): Promise<boolean>;
-  replyWithDraft(draftId, options?): Promise<boolean>;
+  answerCbQuery(params?: string | object): Promise<boolean>;
+  replyWithDraft(draftId: number, options?): Promise<boolean>;
   // ... and many more
 }
 ```
@@ -271,12 +271,17 @@ sequenceDiagram
 ## 📁 Project Structure
 
 ```
+bin/
+└── utf-build.js           # CLI tool for bundling and GAS deployment
 src/
 ├── core/
+│   ├── context/           # Context class hierarchy
+│   │   ├── base-context.ts  # Core getters (from, text)
+│   │   └── reply-context.ts # All reply/edit methods & payload
 │   ├── base-api.ts        # Abstract BaseTelegramClient + Proxy API
 │   ├── bot.ts             # TelegramBot class (100+ API methods)
 │   ├── composer.ts        # Middleware engine, routing, type narrowing
-│   ├── context.ts         # Context class (40+ helper methods)
+│   ├── context.ts         # Main Context class (facade)
 │   ├── keyboard.ts        # InlineKeyboard + ReplyKeyboard builders
 │   └── menu.ts            # InlineMenu + InlineMenuManager
 ├── adapters/
@@ -289,9 +294,9 @@ src/
 │   └── scene-manager.ts   # SceneManager (ctx.scene API)
 ├── session/
 │   ├── index.ts           # session() middleware + MemoryStorage
-│   ├── gas-cache-storage.ts    # CacheStorage (GAS CacheService)
+│   ├── gas-cache-storage.ts      # CacheStorage (GAS CacheService)
 │   ├── gas-properties-storage.ts # PropertiesStorage (GAS Properties)
-│   └── gas-hybrid-storage.ts    # GasHybridStorage (Cache + Properties)
+│   └── gas-hybrid-storage.ts     # GasHybridStorage (Cache + Properties)
 ├── types/
 │   └── telegram.ts        # Complete Bot API 10.0 type definitions
 └── index.ts               # Public API exports

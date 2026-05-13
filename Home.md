@@ -81,35 +81,26 @@ process.once('SIGINT', () => bot.stop());
 process.once('SIGTERM', () => bot.stop());
 ```
 
-### Example 2: Google Apps Script (Webhook)
+### Example 2: Google Apps Script
 
-Deploy your bot for free on Google's infrastructure:
+Deploy your bot for free on Google's infrastructure. With our included `utf-build` CLI, you don't even need to write webhook boilerplate!
 
 ```typescript
+// src/index.ts
 import { TelegramBot, GasApiClient } from 'ultra-tg-framework';
 
-// 1. Initialize the bot with a token from Script Properties (Secure)
-const token = PropertiesService.getScriptProperties().getProperty('BOT_TOKEN');
-const bot = new TelegramBot(new GasApiClient(token!));
+// GasApiClient automatically fetches the token securely from PropertiesService!
+const bot = new TelegramBot(new GasApiClient());
 
-// 2. Setup your handlers
 bot.command('start', async (ctx) => {
   await ctx.reply('Hello from Google Apps Script! ☁️');
 });
+```
 
-// 3. Main entry point for Google Webhook
-// Note: We use globalThis to make the function accessible to GAS
-globalThis.doPost = async (e: GoogleAppsScript.Events.DoPost) => {
-  try {
-    if (e?.postData?.contents) {
-      const update = JSON.parse(e.postData.contents);
-      await bot.handleUpdate(update);
-    }
-  } catch (err) {
-    console.error("Webhook Error: " + err);
-  }
-  return ContentService.createTextOutput('OK');
-};
+Then just build and deploy using our CLI tool:
+```bash
+npx utf-build src/index.ts
+clasp push
 ```
 
 ### Example 3: Cloudflare Workers (Edge)
@@ -182,11 +173,11 @@ Explore the detailed guides in our [Wiki](https://github.com/VolodymyrDzola/ultr
 
 ### 🚀 Getting Started
 - **[Migrating to UTF](./Migrating-to-UTF)** — Step-by-step guide for upgrading from grammY, Telegraf, or legacy scripts.
-- **[Architecture](./ARCHITECTURE)** — Understand the adapter-based design and the four architectural layers.
-- **[Local Dev (Polling vs Webhooks)](./Local%20Dev%20Polling%20vs%20Webhooks)** — Best practices for running and testing your bot locally.
+- **[Architecture](./Architecture)** — Understand the adapter-based design and the four architectural layers.
+- **[Local Dev (Polling vs Webhooks)](./Local-Dev-Polling-vs-Webhooks)** — Best practices for running and testing your bot locally.
 
 ### ☁️ Deployment
-- **[Deploy to GAS](./DEPLOY_GAS)** — Comprehensive tutorial for Google Apps Script deployment with `esbuild` and `clasp`.
+- **[Deploy to GAS](./Deploy-to-GAS)** — Comprehensive tutorial for Google Apps Script deployment with `esbuild` and `clasp`.
 - **[Deploy to Edge](./Edge%20Computing)** — Cloudflare Workers, Deno Deploy, and Bun examples.
 
 ### 🧠 Framework Deep Dive

@@ -146,23 +146,23 @@ bot.command('settings', async (ctx) => {
 
 ---
 
-## 6. Google Apps Script — The `doPost` Entry Point
+## 6. Google Apps Script Deployment
 
-If deploying to GAS, your `doPost(e)` must be set up to pass updates to the bot:
+If deploying to GAS, you no longer need to manually write `doPost(e)` handlers or configure Webpack/esbuild.
 
+Just write your bot as usual:
 ```typescript
-globalThis.doPost = async (e) => {
-  try {
-    if (!e?.postData?.contents) return;
-    const update = JSON.parse(e.postData.contents);
-    await bot.handleUpdate(update);
-  } catch (err) {
-    console.error(err);
-  }
-};
+const bot = new TelegramBot(new GasApiClient());
+// ... your handlers
 ```
 
-Bundle with `esbuild` (see [[Deploy to GAS|Deploy-to-GAS]] for the full guide).
+And build it using our built-in CLI:
+```bash
+npx utf-build src/index.ts
+clasp push
+```
+
+For the full guide, see [[Deploy to GAS|Deploy-to-GAS]].
 
 ---
 
@@ -222,7 +222,7 @@ bot.command('ai', async (ctx) => {
 | **Answer callback** | `ctx.answerCallbackQuery()` | `ctx.answerCbQuery()` |
 | **Interactive menu** | `new Menu('id')` *(plugin)* | `new InlineMenu('id')` *(core)* |
 | **Scenes** | `createConversation()` *(plugin)* | `new WizardScene('id', ...)` *(core)* |
-| **Sessions** | `bot.use(session(...))` | `bot.use(SessionManager(...))` ✅ Same |
+| **Sessions** | `bot.use(session(...))` | `bot.use(sessionManager(...))` ✅ Same |
 | **Error handler** | `bot.catch(handler)` | `bot.catch(handler)` ✅ Same |
 
 ---

@@ -30,7 +30,7 @@ npm install ultra-tg-framework
 ### Step 2: Write Your Bot (`src/index.ts`)
 
 ```typescript
-import { TelegramBot, WebApiClient, session, MemoryStorage } from 'ultra-tg-framework';
+import { TelegramBot, WebApiClient, sessionManager, MemoryStorage } from 'ultra-tg-framework';
 
 // Define your environment bindings (wrangler.toml secrets)
 interface Env {
@@ -54,7 +54,7 @@ export default {
       const bot = new TelegramBot(new WebApiClient(env.BOT_TOKEN));
 
       // Setup middleware and handlers
-      bot.use(session({ storage: new MemoryStorage() }));
+      bot.use(sessionManager({ storage: new MemoryStorage() }));
 
       bot.command('start', async (ctx) => {
         await ctx.reply('Hello from the Edge! 🌍⚡');
@@ -185,7 +185,7 @@ export class CloudflareKVStorage<T = any> implements Storage<T> {
 ```typescript
 // Inside your fetch handler:
 const storage = new CloudflareKVStorage(env.BOT_SESSIONS);
-bot.use(session({ storage }));
+bot.use(sessionManager({ storage }));
 ```
 
 ---

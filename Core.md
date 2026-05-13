@@ -116,7 +116,7 @@ The `raw` property returns a `Proxy` object that dynamically dispatches any meth
 | Adapter | Runtime | Transport | Special Features |
 | :--- | :--- | :--- | :--- |
 | **`NodeApiClient`** | Node.js 18+ | Native `fetch` | **Webhook Reply** — intercepts the first API call and returns it directly as the HTTP response body, saving a round-trip. Detects `Blob`/`Buffer` for file uploads. |
-| **`GasApiClient`** | Google Apps Script | `UrlFetchApp` | Uses Google's synchronous HTTP client. Detects `GoogleAppsScript.Base.Blob` for native GAS file uploads. |
+| **`GasApiClient`** | Google Apps Script | `UrlFetchApp` | Uses Google's synchronous HTTP client. Detects `GoogleAppsScript.Base.Blob` for native GAS file uploads. Automatically fetches `BOT_TOKEN` from `PropertiesService`. |
 | **`WebApiClient`** | Cloudflare, Deno, Bun, Vercel | Web `fetch` | Universal adapter. Automatic `Blob`/`Buffer` → `FormData` conversion. |
 
 All adapters share a recursive `extractFiles()` pattern: they traverse the payload, detect binary objects, replace them with `attach://<name>` references, and construct `FormData` multipart requests automatically.
