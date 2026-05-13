@@ -120,6 +120,25 @@ bot.use(session({
 | **Write** | Writes to **both** `CacheService` and `PropertiesService` simultaneously. |
 | **Delete** | Deletes from **both** services. |
 
+```mermaid
+graph TD
+    subgraph Read Operation
+        R[get key] --> C1{In Cache?}
+        C1 -->|Yes - Fast| D1[Return Data]
+        C1 -->|No - Miss| P1{In Properties?}
+        P1 -->|Yes - Slow| D2[Return Data &<br/>Restore Cache]
+        P1 -->|No| D3[Return Undefined]
+    end
+
+    subgraph Write Operation
+        W[set key, value] --> C2[Write to CacheService]
+        W --> P2[Write to PropertiesService]
+    end
+
+    style C1 fill:#0284c7,stroke:#38bdf8,color:#fff
+    style P1 fill:#1e293b,stroke:#334155,color:#fff
+```
+
 **Why this matters:** If the cache is evicted (e.g., during a long WizardScene flow), the data is safely recovered from Properties. But for most requests, the fast cache is used, keeping latency low.
 
 **Configuration:**
