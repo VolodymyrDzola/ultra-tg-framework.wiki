@@ -222,7 +222,7 @@ bot.command('ai', async (ctx) => {
 | **Answer callback** | `ctx.answerCallbackQuery()` | `ctx.answerCbQuery()` |
 | **Interactive menu** | `new Menu('id')` *(plugin)* | `new InlineMenu('id')` *(core)* |
 | **Scenes** | `createConversation()` *(plugin)* | `new WizardScene('id', ...)` *(core)* |
-| **Sessions** | `bot.use(SessionManager(...))` | `bot.use(SessionManager(...))` ✅ Same |
+| **Sessions** | `bot.use(session(...))` | `bot.use(SessionManager(...))` ✅ Same |
 | **Error handler** | `bot.catch(handler)` | `bot.catch(handler)` ✅ Same |
 
 ---
