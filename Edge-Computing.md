@@ -24,13 +24,13 @@ The Ultra Telegram Framework (UTF) works natively on Edge runtimes thanks to its
 ```bash
 npm create cloudflare@latest my-bot -- --type="hello-world" --ts
 cd my-bot
-npm install ultra-tg-framework
+npm install ultra-telegram-framework
 ```
 
 ### Step 2: Write Your Bot (`src/index.ts`)
 
 ```typescript
-import { TelegramBot, WebApiClient, sessionManager, MemoryStorage } from 'ultra-tg-framework';
+import { TelegramBot, WebApiClient, sessionManager, MemoryStorage } from 'ultra-telegram-framework';
 
 // Define your environment bindings (wrangler.toml secrets)
 interface Env {
@@ -155,7 +155,7 @@ Cloudflare Workers are stateless — `MemoryStorage` only persists data during a
 ### Create a Custom KV Storage Adapter
 
 ```typescript
-import { Storage } from 'ultra-tg-framework';
+import { Storage } from 'ultra-telegram-framework';
 
 export class CloudflareKVStorage<T = any> implements Storage<T> {
   constructor(
@@ -193,7 +193,7 @@ bot.use(sessionManager({ storage }));
 ## 🦕 Deno Deploy Example
 
 ```typescript
-import { TelegramBot, WebApiClient } from 'ultra-tg-framework';
+import { TelegramBot, WebApiClient } from 'ultra-telegram-framework';
 
 const TOKEN = Deno.env.get('BOT_TOKEN')!;
 const bot = new TelegramBot(new WebApiClient(TOKEN));
@@ -217,7 +217,7 @@ Deno.serve(async (request: Request) => {
 ## 🍞 Bun Example
 
 ```typescript
-import { TelegramBot, WebApiClient } from 'ultra-tg-framework';
+import { TelegramBot, WebApiClient } from 'ultra-telegram-framework';
 
 const TOKEN = process.env.BOT_TOKEN!;
 const bot = new TelegramBot(new WebApiClient(TOKEN));

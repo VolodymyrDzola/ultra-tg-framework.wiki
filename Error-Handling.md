@@ -14,7 +14,7 @@ The Ultra Telegram Framework (UTF) provides multiple layers of error handling to
 UTF's `Composer` class has a built-in `.catch()` method. When registered, it wraps the entire middleware chain in a try/catch and invokes your error handler for any unhandled exception.
 
 ```typescript
-import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient } from 'ultra-telegram-framework';
 
 const bot = new TelegramBot(new NodeApiClient('TOKEN'));
 

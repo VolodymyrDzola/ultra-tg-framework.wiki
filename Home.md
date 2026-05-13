@@ -2,7 +2,7 @@
 
 [![Bot API 10.0](https://img.shields.io/badge/Bot%20API-10.0-blue.svg)](https://core.telegram.org/bots/api)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
-[![Documentation](https://img.shields.io/badge/docs-TypeDoc-blue.svg)](https://volodymyrdzola.github.io/ultra-tg-framework/)
+[![Documentation](https://img.shields.io/badge/docs-TypeDoc-blue.svg)](https://volodymyrdzola.github.io/ultra-telegram-framework/)
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **Ultra Telegram Framework (UTF)** is a modern, lightweight, and strongly typed Telegram Bot API framework built for **TypeScript**.
@@ -39,7 +39,7 @@ No external plugins needed. Scenes, sessions, inline menus, keyboards, and error
 ## 📦 Installation
 
 ```bash
-npm install ultra-tg-framework
+npm install ultra-telegram-framework
 ```
 
 ---
@@ -51,7 +51,7 @@ npm install ultra-tg-framework
 The fastest way to get started. No server setup required.
 
 ```typescript
-import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient } from 'ultra-telegram-framework';
 
 // 1. Initialize with environment variable (Best practice for Node.js)
 const token = process.env.BOT_TOKEN;
@@ -87,7 +87,7 @@ Deploy your bot for free on Google's infrastructure. With our included `utf-buil
 
 ```typescript
 // src/index.ts
-import { TelegramBot, GasApiClient } from 'ultra-tg-framework';
+import { TelegramBot, GasApiClient } from 'ultra-telegram-framework';
 
 // GasApiClient automatically fetches the token securely from PropertiesService!
 const bot = new TelegramBot(new GasApiClient());
@@ -108,7 +108,7 @@ clasp push
 Deploy your bot to 300+ data centers globally with ultra-low latency. Perfect for high-performance bots.
 
 ```typescript
-import { TelegramBot, WebApiClient } from 'ultra-tg-framework';
+import { TelegramBot, WebApiClient } from 'ultra-telegram-framework';
 
 export default {
   /**
@@ -169,7 +169,7 @@ export default {
 
 ## 📚 Documentation & Guides
 
-Explore the detailed guides in our [Wiki](https://github.com/VolodymyrDzola/ultra-tg-framework/wiki):
+Explore the detailed guides in our [Wiki](https://github.com/VolodymyrDzola/ultra-telegram-framework/wiki):
 
 ### 🚀 Getting Started
 - **[Migrating to UTF](./Migrating-to-UTF)** — Step-by-step guide for upgrading from grammY, Telegraf, or legacy scripts.
@@ -194,10 +194,10 @@ Explore the detailed guides in our [Wiki](https://github.com/VolodymyrDzola/ultr
 - **[Handling Files](./Downloading%20Files)** — Working with Telegram files, downloads, and Google Drive integration.
 
 ### 🔗 Resources
-- **[TypeDoc API Reference](https://volodymyrdzola.github.io/ultra-tg-framework/)** — Auto-generated TypeScript API documentation for all classes, methods, and types.
+- **[TypeDoc API Reference](https://volodymyrdzola.github.io/ultra-telegram-framework/)** — Auto-generated TypeScript API documentation for all classes, methods, and types.
 
 ---
 
 ## 📄 License
 
-This project is licensed under the MIT License — see the [LICENSE](https://github.com/VolodymyrDzola/ultra-tg-framework?tab=MIT-1-ov-file) file for details.
+This project is licensed under the MIT License — see the [LICENSE](https://github.com/VolodymyrDzola/ultra-telegram-framework?tab=MIT-1-ov-file) file for details.

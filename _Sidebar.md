@@ -19,4 +19,4 @@
 * [Handling Files](Downloading-Files)
 
 ### 🔗 Resources
-* [TypeDoc API Reference](https://volodymyrdzola.github.io/ultra-tg-framework/)
+* [TypeDoc API Reference](https://volodymyrdzola.github.io/ultra-telegram-framework/)

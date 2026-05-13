@@ -9,7 +9,7 @@ Welcome to the **Ultra Telegram Framework**! This guide covers the core patterns
 UTF separates bot logic from the network layer. To create a `TelegramBot`, you must provide an **API Client Adapter** for your target environment.
 
 ```typescript
-import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient } from 'ultra-telegram-framework';
 
 const client = new NodeApiClient('YOUR_BOT_TOKEN');
 const bot = new TelegramBot(client);
@@ -70,7 +70,7 @@ bot.on('text', async (ctx) => {
 UTF ships with storage adapters optimized for each platform:
 
 ```typescript
-import { SessionManager, MemoryStorage, GasHybridStorage } from 'ultra-tg-framework';
+import { SessionManager, MemoryStorage, GasHybridStorage } from 'ultra-telegram-framework';
 
 // Node.js (local dev)
 bot.use(SessionManager({ storage: new MemoryStorage() }));
@@ -88,7 +88,7 @@ bot.use(SessionManager({ storage: new GasHybridStorage() }));
 In grammY, multi-step flows require installing `@grammyjs/conversations` or `@grammyjs/scenes`. In UTF, `WizardScene` and `Stage` are part of the core:
 
 ```typescript
-import { WizardScene, Stage, SceneContext } from 'ultra-tg-framework';
+import { WizardScene, Stage, SceneContext } from 'ultra-telegram-framework';
 
 const registration = new WizardScene<SceneContext>('register',
   async (ctx) => {
@@ -113,7 +113,7 @@ bot.use(stage.middleware());
 UTF introduces a page-based menu system instead of raw callback query management:
 
 ```typescript
-import { InlineMenu, InlineKeyboard } from 'ultra-tg-framework';
+import { InlineMenu, InlineKeyboard } from 'ultra-telegram-framework';
 
 const menu = new InlineMenu('settings');
 

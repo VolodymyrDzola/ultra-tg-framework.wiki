@@ -38,7 +38,7 @@ Let's build a 3-step **User Registration** flow:
 A `WizardScene` takes a unique ID and a list of handler functions (steps). Steps are executed sequentially as the user provides input.
 
 ```typescript
-import { WizardScene, SceneContext } from 'ultra-tg-framework';
+import { WizardScene, SceneContext } from 'ultra-telegram-framework';
 
 export const registrationScene = new WizardScene<SceneContext>(
   'registration', // Unique scene ID
@@ -88,7 +88,7 @@ export const registrationScene = new WizardScene<SceneContext>(
 Scenes live inside a `Stage`. The Stage acts as a global middleware that intercepts updates and routes them to the active scene.
 
 ```typescript
-import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage, Stage } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage, Stage } from 'ultra-telegram-framework';
 import { registrationScene } from './scenes';
 
 const bot = new TelegramBot(new NodeApiClient('TOKEN'));

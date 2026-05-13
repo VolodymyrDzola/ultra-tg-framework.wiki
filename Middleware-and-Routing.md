@@ -226,7 +226,7 @@ bot.on('photo', async (ctx) => {
 Middleware is the perfect place to inject custom data into the context for downstream handlers. Because UTF is strictly typed, extend the `Context` interface first:
 
 ```typescript
-import { Context, TelegramBot, NodeApiClient } from 'ultra-tg-framework';
+import { Context, TelegramBot, NodeApiClient } from 'ultra-telegram-framework';
 
 // 1. Define your custom context
 interface MyContext extends Context {
@@ -274,7 +274,7 @@ src/
 
 **`modules/admin.ts`**
 ```typescript
-import { Composer } from 'ultra-tg-framework';
+import { Composer } from 'ultra-telegram-framework';
 
 export const adminModule = new Composer();
 
@@ -289,7 +289,7 @@ adminModule.command('stats', async (ctx) => {
 
 **`modules/shop.ts`**
 ```typescript
-import { Composer } from 'ultra-tg-framework';
+import { Composer } from 'ultra-telegram-framework';
 
 export const shopModule = new Composer();
 
@@ -304,7 +304,7 @@ shopModule.action(/^buy_/, async (ctx) => {
 
 **`index.ts`**
 ```typescript
-import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient } from 'ultra-telegram-framework';
 import { adminModule } from './modules/admin';
 import { shopModule } from './modules/shop';
 

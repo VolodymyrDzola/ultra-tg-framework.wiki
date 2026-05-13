@@ -11,8 +11,8 @@ The Ultra Telegram Framework (UTF) provides a robust, fully-typed session system
 To enable sessions, register the `sessionManager()` middleware and provide a storage engine. UTF automatically injects a `ctx.session` object into your context, loads data before your handlers run, and saves it after they finish.
 
 ```typescript
-import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage } from 'ultra-tg-framework';
-import { Context } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage } from 'ultra-telegram-framework';
+import { Context } from 'ultra-telegram-framework';
 
 // 1. Define your session data shape
 interface MyContext extends Context {
@@ -53,7 +53,7 @@ bot.command('count', async (ctx) => {
 Stores session data in a JavaScript `Map` in RAM. Extremely fast, but **volatile** — all data is lost when the process restarts.
 
 ```typescript
-import { sessionManager, MemoryStorage } from 'ultra-tg-framework';
+import { sessionManager, MemoryStorage } from 'ultra-telegram-framework';
 
 bot.use(sessionManager({ storage: new MemoryStorage() }));
 ```
@@ -67,7 +67,7 @@ bot.use(sessionManager({ storage: new MemoryStorage() }));
 Uses Google's `PropertiesService` for reliable, persistent key-value storage. Data survives script restarts and is available across all executions.
 
 ```typescript
-import { sessionManager, PropertiesStorage } from 'ultra-tg-framework';
+import { sessionManager, PropertiesStorage } from 'ultra-telegram-framework';
 
 bot.use(sessionManager({
   storage: new PropertiesStorage()
@@ -86,7 +86,7 @@ bot.use(sessionManager({
 Uses Google's `CacheService` for blazing-fast reads and writes. However, data can be evicted at any time and has a maximum TTL of 6 hours (21,600 seconds).
 
 ```typescript
-import { sessionManager, CacheStorage } from 'ultra-tg-framework';
+import { sessionManager, CacheStorage } from 'ultra-telegram-framework';
 
 bot.use(sessionManager({
   storage: new CacheStorage()
@@ -105,7 +105,7 @@ bot.use(sessionManager({
 This is UTF's exclusive solution for the GAS platform. It elegantly combines both Google services under the hood:
 
 ```typescript
-import { sessionManager, GasHybridStorage } from 'ultra-tg-framework';
+import { sessionManager, GasHybridStorage } from 'ultra-telegram-framework';
 
 bot.use(sessionManager({
   storage: new GasHybridStorage()
@@ -159,7 +159,7 @@ new GasHybridStorage({
 UTF's session system is fully abstracted behind the `Storage<T>` interface. If you need a database-backed storage (Redis, MongoDB, PostgreSQL, etc.), simply implement the interface:
 
 ```typescript
-import { Storage } from 'ultra-tg-framework';
+import { Storage } from 'ultra-telegram-framework';
 
 export class RedisStorage<T> implements Storage<T> {
   constructor(private redis: RedisClient) {}

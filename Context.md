@@ -144,7 +144,7 @@ These methods require the message to be accessible (not deleted or inaccessible)
 UTF uses a **hydration** approach: instead of subclassing `Context`, you define an interface and populate fields via middleware.
 
 ```typescript
-import { Context, TelegramBot, NodeApiClient } from 'ultra-tg-framework';
+import { Context, TelegramBot, NodeApiClient } from 'ultra-telegram-framework';
 
 // 1. Define your custom context shape
 interface MyContext extends Context {
@@ -240,4 +240,4 @@ bot.command('ai', async (ctx) => {
 
 ---
 
-*For details on the `TelegramBot` class, keyboards, and adapters, see the [Core](https://github.com/VolodymyrDzola/ultra-tg-framework/wiki/Core) page.*
+*For details on the `TelegramBot` class, keyboards, and adapters, see the [Core](https://github.com/VolodymyrDzola/ultra-telegram-framework/wiki/Core) page.*

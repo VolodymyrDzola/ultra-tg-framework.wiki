@@ -23,7 +23,7 @@ Managing complex inline keyboards with raw `callback_data` strings quickly becom
 Creating a working menu involves three steps: define the menu, register it as middleware, and trigger it.
 
 ```typescript
-import { InlineMenu, InlineKeyboard, TelegramBot, NodeApiClient } from 'ultra-tg-framework';
+import { InlineMenu, InlineKeyboard, TelegramBot, NodeApiClient } from 'ultra-telegram-framework';
 
 const bot = new TelegramBot(new NodeApiClient('TOKEN'));
 

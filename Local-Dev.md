@@ -26,7 +26,7 @@ Long Polling is the simplest way to run a bot. No public IP, no SSL, no web serv
 ### Basic Setup
 
 ```typescript
-import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient } from 'ultra-telegram-framework';
 
 const bot = new TelegramBot(new NodeApiClient('YOUR_BOT_TOKEN'));
 
@@ -73,7 +73,7 @@ npm run dev
 For local development, use `MemoryStorage` instead of GAS-specific storages:
 
 ```typescript
-import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage } from 'ultra-telegram-framework';
 
 const bot = new TelegramBot(new NodeApiClient('TOKEN'));
 
@@ -101,7 +101,7 @@ In production (GAS, Cloudflare Workers), Webhooks are mandatory. To test webhook
 
 ```typescript
 import express from 'express';
-import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient } from 'ultra-telegram-framework';
 
 const TOKEN = 'YOUR_BOT_TOKEN';
 const client = new NodeApiClient(TOKEN);
@@ -191,7 +191,7 @@ src/
 
 **`src/bot.ts`** — Shared logic:
 ```typescript
-import { TelegramBot } from 'ultra-tg-framework';
+import { TelegramBot } from 'ultra-telegram-framework';
 
 export function setupBot(bot: TelegramBot) {
   bot.command('start', async (ctx) => {
@@ -206,7 +206,7 @@ export function setupBot(bot: TelegramBot) {
 
 **`src/dev.ts`** — Local development:
 ```typescript
-import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient, sessionManager, MemoryStorage } from 'ultra-telegram-framework';
 import { setupBot } from './bot';
 
 const bot = new TelegramBot(new NodeApiClient('TOKEN'));
@@ -219,7 +219,7 @@ bot.launch().then(() => console.log('Dev bot running via Polling'));
 
 **`src/index.ts`** — Production GAS (built with `utf-build`):
 ```typescript
-import { TelegramBot, GasApiClient, sessionManager, GasHybridStorage } from 'ultra-tg-framework';
+import { TelegramBot, GasApiClient, sessionManager, GasHybridStorage } from 'ultra-telegram-framework';
 import { setupBot } from './bot';
 
 // GasApiClient will auto-fetch the token from PropertiesService

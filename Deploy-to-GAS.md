@@ -17,7 +17,7 @@ However, GAS has a unique execution model: the V8 engine expects the `doPost(e)`
 
 ```bash
 npm init -y
-npm install ultra-tg-framework
+npm install ultra-telegram-framework
 npm install --save-dev esbuild @google/clasp @types/google-apps-script typescript
 ```
 
@@ -45,7 +45,7 @@ The framework's built-in bundler (`utf-build`) will automatically intercept your
 
 ```typescript
 // src/index.ts
-import { TelegramBot, GasApiClient, SessionManager, GasHybridStorage } from 'ultra-tg-framework';
+import { TelegramBot, GasApiClient, sessionManager, GasHybridStorage } from 'ultra-telegram-framework';
 
 // You don't even need to pass a token! 
 // GasApiClient will automatically fetch it from PropertiesService at runtime.

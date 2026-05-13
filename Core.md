@@ -21,7 +21,7 @@ The `TelegramBot` class is the central orchestrator. It extends `Composer`, whic
 ### Initialization
 
 ```typescript
-import { TelegramBot, NodeApiClient } from 'ultra-tg-framework';
+import { TelegramBot, NodeApiClient } from 'ultra-telegram-framework';
 
 const client = new NodeApiClient('YOUR_BOT_TOKEN');
 const bot = new TelegramBot(client);
@@ -58,7 +58,7 @@ UTF ships with fluent builders for creating Telegram keyboards without dealing w
 ### `InlineKeyboard` (Buttons Under Messages)
 
 ```typescript
-import { InlineKeyboard } from 'ultra-tg-framework';
+import { InlineKeyboard } from 'ultra-telegram-framework';
 
 const keyboard = new InlineKeyboard()
   .text('👍 Like', 'like_callback')
@@ -78,7 +78,7 @@ await ctx.reply('Rate this bot:', { reply_markup: keyboard });
 ### `ReplyKeyboard` (Buttons Replacing the Phone Keyboard)
 
 ```typescript
-import { ReplyKeyboard } from 'ultra-tg-framework';
+import { ReplyKeyboard } from 'ultra-telegram-framework';
 
 const keyboard = new ReplyKeyboard()
   .text('📞 Share Contact').requestContact('📱 Phone')
@@ -148,4 +148,4 @@ graph LR
 
 ---
 
-*For a detailed reference of all `Context` methods, see the [Context](https://github.com/VolodymyrDzola/ultra-tg-framework/wiki/Context) page.*
+*For a detailed reference of all `Context` methods, see the [Context](https://github.com/VolodymyrDzola/ultra-telegram-framework/wiki/Context) page.*
