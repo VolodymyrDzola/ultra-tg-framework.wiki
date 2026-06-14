@@ -138,6 +138,29 @@ bot.command(['help', 'info', 'about'], async (ctx) => {
 
 ---
 
+### `.match(pattern, ...handlers)` — Text Match Handler
+
+Reacts to incoming text messages that match a specific string or `RegExp` pattern. This is perfect for building conversational bots, handling specific keywords, or validating user input (like emails or numbers).
+
+```typescript
+// Exact string match
+bot.match('Hello', async (ctx) => {
+  await ctx.reply('Hi there! 👋');
+});
+
+// RegExp match — great for validation or complex patterns
+bot.match(/^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/, async (ctx) => {
+  await ctx.reply('Thank you for providing a valid email address!');
+});
+
+// Array of strings and RegExps
+bot.match(['Yes', 'Yep', /^ОК/i], async (ctx) => {
+  await ctx.reply('Confirmed! ✅');
+});
+```
+
+---
+
 ### `.action(pattern, ...handlers)` — Callback Query Handler
 
 Reacts to inline keyboard button presses by matching `callback_data`. Accepts exact strings or `RegExp` patterns.

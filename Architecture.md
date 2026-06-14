@@ -268,7 +268,7 @@ sequenceDiagram
 
 ---
 
-## 📁 Project Structure
+📁 Project Structure
 
 ```
 bin/
@@ -276,12 +276,15 @@ bin/
 src/
 ├── core/
 │   ├── context/           # Context class hierarchy
-│   │   ├── base-context.ts  # Core getters (from, text)
-│   │   └── reply-context.ts # All reply/edit methods & payload
+│   │   ├── base-context.ts    # Core getters (from, text)
+│   │   ├── reply-context.ts   # All reply/edit methods & payload
+│   │   ├── channel-context.ts # Channel-specific helper sub-context
+│   │   ├── group-context.ts   # Group-specific helper sub-context
+│   │   ├── game-context.ts    # Game-specific helper sub-context
+│   │   └── index.ts           # Main Context class & ESM entry
 │   ├── base-api.ts        # Abstract BaseTelegramClient + Proxy API
 │   ├── bot.ts             # TelegramBot class (100+ API methods)
 │   ├── composer.ts        # Middleware engine, routing, type narrowing
-│   ├── context.ts         # Main Context class (facade)
 │   ├── keyboard.ts        # InlineKeyboard + ReplyKeyboard builders
 │   └── menu.ts            # InlineMenu + InlineMenuManager
 ├── adapters/
@@ -295,10 +298,11 @@ src/
 ├── session/
 │   ├── index.ts           # session() middleware + MemoryStorage
 │   ├── gas-cache-storage.ts      # CacheStorage (GAS CacheService)
-│   ├── gas-properties-storage.ts # PropertiesStorage (GAS Properties)
-│   └── gas-hybrid-storage.ts     # GasHybridStorage (Cache + Properties)
+│   ├── gas-storage.ts            # PropertiesStorage (GAS Properties)
+│   ├── gas-hybrid-storage.ts     # GasHybridStorage (Cache + Properties)
+│   └── memory-storage.ts         # MemoryStorage (In-memory Map)
 ├── types/
-│   └── telegram.ts        # Complete Bot API 10.0 type definitions
+│   └── telegram.ts        # Complete Bot API 10.1 type definitions
 └── index.ts               # Public API exports
 ```
 

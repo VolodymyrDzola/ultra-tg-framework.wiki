@@ -1,6 +1,6 @@
 # 🚀 Ultra Telegram Framework (UTF)
 
-[![Bot API 10.0](https://img.shields.io/badge/Bot%20API-10.0-blue.svg)](https://core.telegram.org/bots/api)
+[![Bot API 10.1](https://img.shields.io/badge/Bot%20API-10.1-blue.svg)](https://core.telegram.org/bots/api)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
 [![Documentation](https://img.shields.io/badge/docs-TypeDoc-blue.svg)](https://volodymyrdzola.github.io/ultra-telegram-framework/)
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -26,7 +26,10 @@ Build interactive, multi-page menus with the page-based `InlineMenu` system. Def
 The `ctx.replyWithDraft()` method lets you stream "thinking" indicators for LLM responses with built-in rate-limit protection and auto-debouncing.
 
 ### 🛡️ 100% Type-Safe
-Exhaustive TypeScript typings for **all** Telegram Bot API 10.0 objects, methods, and parameters. Rich IDE autocompletion and compile-time error checking.
+Exhaustive TypeScript typings for **all** Telegram Bot API 10.1 objects, methods, and parameters. Rich IDE autocompletion and compile-time error checking.
+
+### 🧩 Modular Sub-contexts
+Dedicated namespaces (`ctx.channel`, `ctx.group`, `ctx.game`) provide context-aware, lazy-loaded API shortcuts for channels, groups, and games.
 
 ### 🎭 Built-in Scenes & Sessions
 Manage multi-step flows with `WizardScene`, `Stage`, and `SceneManager`. Multiple session storage adapters included: `MemoryStorage`, `PropertiesStorage`, `CacheStorage`, and the exclusive `GasHybridStorage`.

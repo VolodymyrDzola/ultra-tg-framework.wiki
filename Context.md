@@ -52,6 +52,73 @@ The Context automatically resolves `chat_id`, `message_id`, and `user_id` from t
 
 ---
 
+## 🧩 Modular Sub-contexts
+
+To keep autocompletion clean and code well-organized, specific methods for Channels, Groups, and Games are grouped into lazy-loaded sub-contexts:
+
+### 📢 Channel Sub-context (`ctx.channel`)
+Provides operations specific to channels. It automatically resolves the channel's `chat_id` and is backward-compatible.
+- `ctx.channel.postMessage(text, options?)` — Post a message to the channel.
+- `ctx.channel.editPost(text, options?)` — Edit a posted message.
+- `ctx.channel.deletePost(messageId?)` — Delete a post.
+- `ctx.channel.approveJoinRequest(userId)` — Approve a chat join request.
+- `ctx.channel.declineJoinRequest(userId)` — Decline a chat join request.
+- `ctx.channel.sendJoinRequestWebApp(userId, webAppUrl, options?)` — Show a Mini App to the user for joining requests.
+- `ctx.channel.answerJoinRequestQuery(queryId, approve, options?)` — Answer a join request query.
+- `ctx.channel.createInviteLink(options?)` — Create a new invite link.
+- `ctx.channel.editInviteLink(inviteLink, options?)` — Edit an existing invite link.
+- `ctx.channel.revokeInviteLink(inviteLink)` — Revoke an invite link.
+- `ctx.channel.getMemberCount()` — Get the channel's subscriber count.
+- `ctx.channel.getMember(userId)` — Get subscriber info.
+- `ctx.channel.promote(userId, permissions?)` — Promote a user in the channel.
+- `ctx.channel.setPostAuthorName(authorName)` — Set the author name for posts.
+- `ctx.channel.approveSuggestedPost(options?)` — Approve a suggested post.
+
+### 👥 Group Sub-context (`ctx.group`)
+Provides operations for groups and supergroups (including Forums and Topic management).
+- **Forums & Topics**:
+  - `ctx.group.createForumTopic(name, options?)` — Create a forum topic.
+  - `ctx.group.editForumTopic(messageThreadId, options?)` — Edit a forum topic.
+  - `ctx.group.closeForumTopic(messageThreadId)` — Close a forum topic.
+  - `ctx.group.reopenForumTopic(messageThreadId)` — Reopen a closed forum topic.
+  - `ctx.group.deleteForumTopic(messageThreadId)` — Delete a forum topic.
+  - `ctx.group.editGeneralForumTopic(name)` — Edit the name of the General forum topic.
+  - `ctx.group.closeGeneralForumTopic()` — Close the General forum topic.
+  - `ctx.group.reopenGeneralForumTopic()` — Reopen the General forum topic.
+  - `ctx.group.hideGeneralForumTopic()` — Hide the General forum topic.
+  - `ctx.group.unhideGeneralForumTopic()` — Unhide the General forum topic.
+  - `ctx.group.unpinAllForumTopicMessages(messageThreadId)` — Unpin all messages in a topic.
+  - `ctx.group.unpinAllGeneralForumTopicMessages()` — Unpin all messages in the General topic.
+  - `ctx.group.getForumTopicIconStickers()` — Get custom emoji stickers for topic icons.
+- **Moderation & Permissions**:
+  - `ctx.group.ban(userId, options?)` — Ban a user from the group.
+  - `ctx.group.unban(userId, options?)` — Unban a user.
+  - `ctx.group.restrict(userId, permissions, options?)` — Restrict a member's permissions.
+  - `ctx.group.promote(userId, permissions?)` — Promote a member to administrator.
+  - `ctx.group.setPermissions(permissions, options?)` — Set default chat permissions.
+  - `ctx.group.banSenderChat(senderChatId)` — Ban a channel/chat from posting in the group.
+  - `ctx.group.unbanSenderChat(senderChatId)` — Unban a channel/chat.
+- **Group Settings & Profile**:
+  - `ctx.group.setTitle(title)` — Change group title.
+  - `ctx.group.setDescription(description)` — Change group description.
+  - `ctx.group.setPhoto(photo)` — Change group photo.
+  - `ctx.group.deletePhoto()` — Delete group photo.
+  - `ctx.group.setStickerSet(stickerSetName)` — Set group sticker set.
+  - `ctx.group.deleteStickerSet()` — Remove group sticker set.
+  - `ctx.group.setCustomTitle(userId, customTitle)` — Set a custom title for an admin.
+- **Reactions**:
+  - `ctx.group.setMessageReaction(reactions, options?)` — Set a reaction on a message in the group.
+  - `ctx.group.deleteMessageReaction(options?)` — Remove the bot's reaction from a message.
+  - `ctx.group.deleteAllMessageReactions(options?)` — Remove all reactions for a user.
+
+### 🎮 Game Sub-context (`ctx.game`)
+Provides helper methods for sending and managing games.
+- `ctx.game.replyWithGame(shortName, options?)` — Send a game.
+- `ctx.game.setScore(userId, score, options?)` — Set a game high score for the user.
+- `ctx.game.getHighScores(userId, options?)` — Get high scores for the user.
+
+---
+
 ## 💬 Reply Methods
 
 All reply methods automatically resolve the target `chat_id` and include `reply_parameters` when possible.
@@ -64,7 +131,7 @@ All reply methods automatically resolve the target `chat_id` and include `reply_
 | `ctx.replyWithPhoto(photo, options?)` | `Promise<Message>` | Send a photo (URL, `file_id`, or `InputFile`). |
 | `ctx.replyWithVideo(video, options?)` | `Promise<Message>` | Send a video. |
 | `ctx.replyWithDocument(doc, options?)` | `Promise<Message>` | Send a document/file. |
-| `ctx.replyWithLivePhoto(photo, livePhoto, options?)` | `Promise<Message>` | Send a Live Photo (Bot API 10.0). |
+| `ctx.replyWithLivePhoto(photo, livePhoto, options?)` | `Promise<Message>` | Send a Live Photo (Bot API 10.1). |
 | `ctx.replyWithPoll(question, pollOptions, options?)` | `Promise<Message>` | Send a poll or quiz. `pollOptions` can be plain strings or `InputPollOption` objects. |
 | `ctx.replyWithMediaGroup(media, options?)` | `Promise<Message[]>` | Send an album (photos, videos, audio, documents). |
 | `ctx.replyWithPaidMedia(starCount, media, options?)` | `Promise<Message>` | Send media payable via Telegram Stars ⭐️. |

@@ -233,7 +233,7 @@ Migrating to UTF takes minutes, not days. You get the same familiar syntax, but 
 - **Adapter-based architecture** — deploy anywhere without code changes.
 - **Built-in scenes, menus, and sessions** — no external plugins.
 - **Native GAS support** — no polyfills or fetch shims.
-- **Full Bot API 10.0 coverage** — including Live Photos, Draft messages, Paid Media, and Guest Mode.
+- **Full Bot API 10.1 coverage** — including Live Photos, Draft messages, Paid Media, and Guest Mode.
 
 *Explore the full documentation:*
 - [[Core & Context|Core-and-Context]]
